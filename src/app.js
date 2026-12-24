@@ -29,7 +29,9 @@ const BASE=`3|교무부|교무기획|교무부장|부장
 28|학력향상교육부|학력향상교육|학력향상교육부장|부장
 29|학력향상교육부|창의인성||일반
 30|학력향상교육부|독서||일반`;
-const baseDuties=()=>BASE.split('\n').map(l=>{const[no,dept,name,title,type]=l.split('|');return{no,dept,name,title,type,kind:E}});
+// 부장 업무는 '교무부장'처럼 보직명을 업무명으로 쓰고, 원래 업무명은 alt로 남겨 함께 찾는다
+const headFirst=d=>d.title?{...d,name:d.title,alt:d.name===d.title?'':d.name}:{...d,alt:d.alt||''};
+const baseDuties=()=>BASE.split('\n').map(l=>{const[no,dept,name,title,type]=l.split('|');return headFirst({no,dept,name,title,type,kind:E})});
 const S={school:'',year:new Date().getFullYear()+1,quota:[3,3,3,3,3,3],duties:baseDuties(),dutySrc:'기본 목록',roster:[],people:[],alias:{},fail:[]};
 let seq=0;
 
@@ -105,14 +107,14 @@ function parseDuties(docs){
     else if(!map||map.no<0||!/^\d+$/.test(nx(g[0]?.[map.no]?.t||'')))continue;
     for(let r=start;r<g.length;r++){
       const row=g[r]||[],n=row[map.b],no=map.no>=0?nx(row[map.no]?.t||''):'';if(!n||(map.no>=0&&!/^\d+$/.test(no)))continue;
-      const dept=map.a!==map.b&&row[map.a]!==n?nx(row[map.a].t):'',full=n.ps.join('').replace(/\s+/g,''),pm=full.match(/\(([^)]*부장)\)/);
-      const name=full.replace(/\([^)]*\)/g,'').replace(/[,\s]+$/,''),area=row[0]===n?'':nx(row[0]?.t||'');
+      const dept=map.a!==map.b&&row[map.a]!==n?nx(row[map.a].t):'',full=n.ps.join('').replace(/\s+/g,''),pm=full.match(/\(([^)]*부장)\)/)||full.match(/^([^()]*부장)(?:\(.*\))?$/);
+      const plain=full.replace(/\([^)]*\)/g,'').replace(/[,\s]+$/,''),name=pm?pm[1]:plain,area=row[0]===n?'':nx(row[0]?.t||'');
       const kind=/유치원/.test(area+dept)?K:E;let type='일반';
       if(pm)type='부장';
       else if(/행정실|행\/?정|운영/.test(area)||/교?\(?원?\)?장$|교\(?원?\)?감|실무사|전담사|실장|행정|시설|영양사|조리|당직|청소|소장|돌봄/.test(name)||/교.*장$/.test(full))type='제외';
       else if(/특수|상담|건강|보건교육/.test(name)&&kind===E)type='직위';
       if(!name||out.some(d=>d.name===name&&d.kind===kind))continue;
-      out.push({no,dept,name,title:pm?pm[1]:'',type,kind});
+      out.push({no,dept,name,alt:plain!==name?plain:'',title:pm?pm[1]:'',type,kind});
     }
   }
   return out.filter(d=>d.type!=='제외');
@@ -122,17 +124,17 @@ function parseDuties(docs){
 const nk=s=>String(s).replace(/[^가-힣A-Za-z0-9]/g,'');
 const dutiesOf=(kind,...types)=>S.duties.filter(d=>d.name&&d.kind===kind&&(!types.length||types.includes(d.type)));
 function guess(raw,kind){
-  const list=dutiesOf(kind),r=nk(raw);let h=list.find(d=>nk(d.name)===r);if(h)return{to:h.name,exact:true};
+  const list=dutiesOf(kind),r=nk(raw);const both=d=>[d.name,d.alt].filter(Boolean).map(nk);let h=list.find(d=>both(d).includes(r));if(h)return{to:h.name,exact:true};
   const cut=r.replace(/(부장|업무|담당)$/,'').replace(/부$/,'');
-  h=list.filter(d=>{const n=nk(d.name);return cut&&(n===cut||n.startsWith(cut)||cut.startsWith(n))});
-  const eq=h.filter(d=>nk(d.name)===cut);if(eq.length)h=eq;
+  h=list.filter(d=>cut&&both(d).some(n=>n===cut||n.startsWith(cut)||cut.startsWith(n)));
+  const eq=h.filter(d=>both(d).includes(cut));if(eq.length)h=eq;
   return h.length===1?{to:h[0].name}:{to:''};
 }
 const ak=(raw,kind)=>kind+'|'+nk(raw);
 function duty(raw,kind){if(!raw)return'';const a=S.alias[ak(raw,kind)];if(a!==undefined)return a==='__own'?raw:a==='__skip'?'':a||raw;return guess(raw,kind).to||raw}
 const short=s=>nk(s).replace(/(교육)?(부장|부)$/,'').replace(/교육$/,'');
 function headOf(raw,kind){const a=S.alias['B|'+ak(raw,kind)];if(a!==undefined)return a.startsWith('__')?'':a;return headGuess(raw,kind)}
-function headGuess(raw,kind){const r=short(raw);const h=dutiesOf(kind,'부장').filter(d=>{const n=short(d.title||d.dept||d.name);return n&&r&&(n===r||n.startsWith(r)||r.startsWith(n))});return h.length===1?h[0].name:''}
+function headGuess(raw,kind){const r=short(raw);const h=dutiesOf(kind,'부장').filter(d=>{const n=short(d.title||d.name);return n&&r&&(n===r||n.startsWith(r)||r.startsWith(n))});return h.length===1?h[0].name:''}
 
 /* ---------- 참고사항 분류 ---------- */
 const FAMILY=/부모|어머니|아버지|아버님|친정|시댁|시부|가족|배우자|남편|아내/;
@@ -220,7 +222,7 @@ const stc=s=>s==='신청 없음'?'red':/만$|없음/.test(s)?'org':'';
 function renderDuties(){
   const n=dutiesOf(E,'부장','일반').length,f=dutiesOf(E,'직위').length,k=dutiesOf(K).length;
   $('#dsum').textContent=`${S.dutySrc} · 초등 업무 ${n}개, 직위 지정 ${f}개${k?`, 유치원 ${k}개`:''} 보기·고치기`;
-  $('#duties').innerHTML='<div class="duty sm"><span class="x">순</span><span class="x">부서</span><span>업무명</span><span class="x">보직명</span><span>구분</span><span></span></div>'+S.duties.map((d,i)=>`<div class="duty" data-i="${i}"><input class="x" data-k="no" value="${esc(d.no)}" aria-label="순"><input class="x" data-k="dept" value="${esc(d.dept)}" aria-label="부서"><input data-k="name" value="${esc(d.name)}" aria-label="업무명"><input class="x" data-k="title" value="${esc(d.title)}" aria-label="보직명"><select data-k="type" aria-label="구분">${['일반','부장','직위'].map(x=>`<option${x===d.type?' selected':''}>${x}</option>`).join('')}</select><button data-del aria-label="${esc(d.name)} 삭제">✕</button></div>`).join('');
+  $('#duties').innerHTML='<div class="duty sm"><span class="x">순</span><span class="x">부서</span><span>업무명</span><span class="x">다른 이름</span><span>구분</span><span></span></div>'+S.duties.map((d,i)=>`<div class="duty" data-i="${i}"><input class="x" data-k="no" value="${esc(d.no)}" aria-label="순"><input class="x" data-k="dept" value="${esc(d.dept)}" aria-label="부서"><input data-k="name" value="${esc(d.name)}" aria-label="업무명"><input class="x" data-k="alt" value="${esc(d.alt)}" aria-label="다른 이름"><select data-k="type" aria-label="구분">${['일반','부장','직위'].map(x=>`<option${x===d.type?' selected':''}>${x}</option>`).join('')}</select><button data-del aria-label="${esc(d.name)} 삭제">✕</button></div>`).join('');
 }
 function aliasRows(){const m=new Map();for(const p of people())for(const r of p.d)if(r){const k=ak(r,p.kind);if(!m.has(k)){const g=guess(r,p.kind);if(g.exact)continue;m.set(k,{k,raw:r,kind:p.kind,to:g.to,n:0,L:dutiesOf(p.kind)})}m.get(k).n++}
   for(const p of people())if(p.boYn==='○')for(const b of p.bo){const k='B|'+ak(b,p.kind);if(!nk(b)||headGuess(b,p.kind))continue;if(!m.has(k))m.set(k,{k,raw:b,kind:p.kind,to:'',n:0,bo:1,L:dutiesOf(p.kind,'부장')});m.get(k).n++}
@@ -255,7 +257,7 @@ function renderResult(){
   const mg=Math.max(1,...s.grades.flatMap(g=>g.who.map(w=>w.length)));
   $('#rg').innerHTML=`<table><tr><th>학년</th><th>학급 수</th>${R6.map(i=>`<th>${i+1}희망</th>`).join('')}<th>차이</th></tr>${s.grades.map(g=>{const x=g.q==null?null:g.who[0].length-g.q;return`<tr><td class="nm">${esc(g.g)}</td><td>${g.q??'–'}</td>${g.who.map(w=>`<td class="h" ${heat(w.length,mg)} title="${esc(w.join(', '))}">${w.length}</td>`).join('')}<td class="${x>0?'red':x<0?'org':''}">${x==null?'–':x>0?'+'+x:x}</td></tr>`}).join('')}</table>`;
   $('#rgn').innerHTML=`<table><tr><th>학년</th>${R6.map(i=>`<th class="l">${i+1}희망</th>`).join('')}</tr>${s.grades.map(g=>`<tr><td class="nm">${esc(g.g)}</td>${g.who.map(w=>`<td class="l">${esc(w.join(', '))}</td>`).join('')}</tr>`).join('')}</table>`;
-  $('#rd').innerHTML=`<table><tr><th class="l">업무</th>${R6.map(i=>`<th>${i+1}</th>`).join('')}<th class="l">희망자 (순위)</th><th class="l">보직 희망</th><th>상태</th></tr>${s.duties.map(d=>`<tr><td class="l nm">${esc(d.name)}${d.type==='부장'?' <span class="sm">부장</span>':''}</td>${d.n.map(n=>`<td class="h" ${heat(n,6)}>${n||'<span class="sm">0</span>'}</td>`).join('')}<td class="l sm">${esc(d.who.flatMap((w,k)=>w.map(n=>`${n}(${k+1})`)).join(', '))}</td><td class="l">${esc(d.bo.join(', '))}</td><td><span class="pill ${stc(d.st)}">${d.st}</span></td></tr>`).join('')}</table>`;
+  $('#rd').innerHTML=`<table><tr><th class="l">업무</th>${R6.map(i=>`<th>${i+1}</th>`).join('')}<th class="l">희망자 (순위)</th><th class="l">보직 희망</th><th>상태</th></tr>${s.duties.map(d=>`<tr><td class="l nm">${esc(d.name)}${d.alt?` <span class="sm">${esc(d.alt)}</span>`:''}</td>${d.n.map(n=>`<td class="h" ${heat(n,6)}>${n||'<span class="sm">0</span>'}</td>`).join('')}<td class="l sm">${esc(d.who.flatMap((w,k)=>w.map(n=>`${n}(${k+1})`)).join(', '))}</td><td class="l">${esc(d.bo.join(', '))}</td><td><span class="pill ${stc(d.st)}">${d.st}</span></td></tr>`).join('')}</table>`;
   const bo=people().filter(p=>p.boYn==='○'),je=people().filter(p=>p.jeYn==='○');
   $('#rb').innerHTML=`<table><tr><th>구분</th><th>성명</th><th class="l">희망</th><th>학년 1희망</th></tr>${[...bo.map(p=>['보직',p,p.bo]),...je.map(p=>['전담',p,p.je])].map(([a,p,l])=>`<tr><td>${a}</td><td class="nm">${esc(p.name)}</td><td class="l">${esc(l.join(', ')||'(적지 않음)')}</td><td>${esc(p.g[0])}</td></tr>`).join('')||'<tr><td colspan="4">희망자가 없습니다</td></tr>'}</table>`;
   $('#rkc').hidden=!s.ki.length;
@@ -397,7 +399,7 @@ const DEMO=`김하늘|1-1|1 2 3 4 5 6|계기교육,교원연구,교육회복,창
 서보라|잎새반|4세,5세,3세|안전,방과후|×|||||`;
 async function demo(){
   S.year=S.year||2027;S.school='한빛초등학교';S.quota=[3,3,3,3,2,2];
-  S.duties=baseDuties().concat([['35','원무기획','원무부장','부장'],['36','연구,정보,방과후과정','','일반'],['37','안전,보건,유아학비','','일반']].map(([no,name,title,type])=>({no,dept:'유치원',name,title,type,kind:K})));
+  S.duties=baseDuties().concat([['35','원무기획','원무부장','부장'],['36','연구,정보,방과후과정','','일반'],['37','안전,보건,유아학비','','일반']].map(([no,name,title,type])=>headFirst({no,dept:'유치원',name,title,type,kind:K})));
   S.dutySrc='예시 목록';S.people=[];S.alias={};
   const P=DEMO.split('\n').map(l=>{const[name,pos,g,d,by,bo,jy,je,note,grad]=l.split('|'),k=/세/.test(g)?K:E,Y=x=>x==='미'||!x?'○, ×':x;return{pos,kind:k,person:newPerson({name,g:k===K?g.split(','):g.split(' ').map(x=>x+'학년'),d:d.split(','),boYn:Y(by),bo:bo?[bo]:[],jeYn:Y(jy),je:je?je.split(','):[],note,grad,car:'8.00',cur:'2.00'})}});
   S.roster=P.map(p=>({name:p.person.name,pos:p.pos})).concat([{name:'문새벽',pos:'1-3'},{name:'배달래',pos:'4-4'},{name:'백송이',pos:'보건교사'}]);
@@ -419,7 +421,7 @@ $('#go').onclick=()=>$('#s1').scrollIntoView();$('#demo').onclick=e=>busy(e.targ
 $('#school').oninput=e=>S.school=e.target.value.trim();$('#year').oninput=e=>S.year=+e.target.value||S.year;
 $('#quota').oninput=e=>{S.quota[+e.target.dataset.q]=Math.max(0,+e.target.value||0);if(S.people.length)renderResult()};
 $('#roster').onchange=e=>{S.roster=e.target.value.split('\n').map(l=>l.split(/[,\t]/).map(x=>x.trim())).filter(a=>a[0]).map(([name,pos])=>({name:nx(name),pos:pos||''}));sortPeople();render()};
-$('#duties').onchange=e=>{const r=e.target.closest('[data-i]');if(r){S.duties[+r.dataset.i][e.target.dataset.k]=e.target.value.trim();render()}};
+$('#duties').onchange=e=>{const r=e.target.closest('[data-i]');if(r){const d=S.duties[+r.dataset.i],k=e.target.dataset.k;d[k]=e.target.value.trim();if(k==='name')d.title=/부장$/.test(d.name)?d.name:'';render()}};
 $('#duties').onclick=e=>{if(e.target.dataset.del!==undefined){S.duties.splice(+e.target.closest('[data-i]').dataset.i,1);renderDuties();render()}};
 $('#addD').onclick=()=>{S.duties.push({no:'',dept:'',name:'',title:'',type:'일반',kind:E});renderDuties();$('#duties').lastElementChild.querySelector('[data-k=name]').focus()};
 $('#s3').addEventListener('change',e=>{const d=e.target.dataset,P=i=>S.people.find(p=>p.id===+i);

@@ -165,7 +165,7 @@ async function addForms(files){
   S.fail=[];
   for(const f of files){
     try{
-      if(/\.pdf$/i.test(f.name)){$('#pdfh').open=true;throw Error('PDF는 읽을 수 없습니다. 아래 [희망서가 PDF라면]에서 서식을 받아 옮겨 적어 주세요')}
+      if(/\.(pdf|jpe?g|png)$/i.test(f.name)){$('#pdfh').open=true;throw Error('스캔한 희망서는 글자를 읽을 수 없습니다. 아래 안내에 따라 엑셀 입력표에 적어 올려 주세요')}
       if(/\.hwp$/i.test(f.name))throw Error('구형 한글(.hwp)입니다. 한글에서 다른 이름으로 저장 → HWPX로 바꾸어 올려 주세요');
       const buf=await f.arrayBuffer();let ps;
       if(/\.xlsx$/i.test(f.name))ps=await readXlsx(buf);

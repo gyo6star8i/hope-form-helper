@@ -61,6 +61,7 @@ td.h{font-variant-numeric:tabular-nums;font-size:15px}
 .ed input{width:74px;padding:6px;font-size:13px;text-align:center}.ed input.w{width:112px}
 .duty{display:grid;grid-template-columns:52px 1fr 1.2fr 1fr 104px 40px;gap:8px;margin-bottom:7px;align-items:center}
 .duty input,.duty select{padding:7px 9px;font-size:14px;width:100%}.duty button{padding:6px;background:none;color:var(--sub)}
+.rule{display:grid;grid-template-columns:28px 1fr 40px 40px auto;gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}.rule b{color:var(--blue);font-size:18px;text-align:center}.rule button{padding:8px 0;width:40px;height:40px}.rule button:disabled{opacity:.3;cursor:default}.rule input[data-go]{display:block;width:100%;margin-top:8px;font-size:14px}
 ol.steps{margin:0;padding-left:22px;font-size:15px}ol.steps li{margin-bottom:8px}
 details summary{cursor:pointer;color:var(--blue);font-size:15px;padding:4px 0;list-style:none}details summary::-webkit-details-marker{display:none}
 details summary:after{content:' ▾'}details[open] summary:after{content:' ▴'}details>div{margin-top:14px}
@@ -121,6 +122,9 @@ footer{text-align:center;color:var(--sub);font-size:13px;padding:30px 22px 60px;
 <div class="stats" id="stats"></div>
 <div class="card"><h3>학년 희망</h3><p>숫자는 희망 인원입니다. 차이는 1희망에서 학급 수를 뺀 값입니다.</p><div class="sc" id="rg"></div><details style="margin-top:12px"><summary>순위별 명단 보기</summary><div class="sc" id="rgn"></div></details></div>
 <div class="card"><h3>업무별 신청 현황</h3><p>담당자를 정해야 하는 업무 가운데 신청이 없거나 적은 것을 색으로 표시합니다.</p><div class="sc" id="rd"></div></div>
+<div class="card" id="rhc"><h3>부장별 희망자</h3><p>보직 희망란과 업무 희망란에 적은 사람을 부장마다 모았습니다. 괄호는 희망 순위입니다.</p><div class="sc" id="rh"></div></div>
+<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3>경합 조정</h3><label class="sw"><input type="checkbox" id="conOn" checked aria-label="경합 조정 사용"></label></div>
+<div id="conB"><p>같은 희망 순위에 자리보다 많은 사람이 몰리면 위에서부터 차례로 비교합니다. 아래는 예시 기준이니 <b>우리 학교에서 정한 기준으로 바꾸세요.</b> 순서를 옮기거나 끌 수 있습니다.</p><div id="rules"></div><div id="conR" style="margin-top:18px"></div><p class="sm" style="margin:14px 0 0">부장, 특수학급, 유치원에는 적용하지 않습니다. 참고용이며 개인 사정은 따로 살펴 주세요.</p></div></div>
 <div class="card"><h3>보직과 교과전담 희망</h3><div class="sc" id="rb" style="margin-top:12px"></div></div>
 <div class="card" id="rkc"><h3>유치원 희망</h3><div class="sc" id="rk" style="margin-top:12px"></div></div>
 <div class="card"><h3>인사 참고사항</h3><div class="sc" id="rt" style="margin-top:12px"></div></div>

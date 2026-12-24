@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rMfkFFWoB2W1/Zx+4bgHim0WC7vKRVrq6FTeZclH1Z4=' 'sha256-fknaaFiOJQ27i7oZDSyqirN4fMAoS9odiy+AXE33Qsk=' 'sha256-c4udMxnK2FhjSZ2kOpPMS/6lFQazwN74KjrKRCjxNK4='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rMfkFFWoB2W1/Zx+4bgHim0WC7vKRVrq6FTeZclH1Z4=' 'sha256-fknaaFiOJQ27i7oZDSyqirN4fMAoS9odiy+AXE33Qsk=' 'sha256-4SFJkU+vwPLRNgpN+jvpbBvZhiNIDWJC44gyknGSCoc='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>업무희망서 정리 도우미</title>
@@ -61,6 +61,7 @@ td.h{font-variant-numeric:tabular-nums;font-size:15px}
 .ed input{width:74px;padding:6px;font-size:13px;text-align:center}.ed input.w{width:112px}
 .duty{display:grid;grid-template-columns:52px 1fr 1.2fr 1fr 104px 40px;gap:8px;margin-bottom:7px;align-items:center}
 .duty input,.duty select{padding:7px 9px;font-size:14px;width:100%}.duty button{padding:6px;background:none;color:var(--sub)}
+.rule{display:grid;grid-template-columns:28px 1fr 40px 40px auto;gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}.rule b{color:var(--blue);font-size:18px;text-align:center}.rule button{padding:8px 0;width:40px;height:40px}.rule button:disabled{opacity:.3;cursor:default}.rule input[data-go]{display:block;width:100%;margin-top:8px;font-size:14px}
 ol.steps{margin:0;padding-left:22px;font-size:15px}ol.steps li{margin-bottom:8px}
 details summary{cursor:pointer;color:var(--blue);font-size:15px;padding:4px 0;list-style:none}details summary::-webkit-details-marker{display:none}
 details summary:after{content:' ▾'}details[open] summary:after{content:' ▴'}details>div{margin-top:14px}
@@ -121,6 +122,9 @@ footer{text-align:center;color:var(--sub);font-size:13px;padding:30px 22px 60px;
 <div class="stats" id="stats"></div>
 <div class="card"><h3>학년 희망</h3><p>숫자는 희망 인원입니다. 차이는 1희망에서 학급 수를 뺀 값입니다.</p><div class="sc" id="rg"></div><details style="margin-top:12px"><summary>순위별 명단 보기</summary><div class="sc" id="rgn"></div></details></div>
 <div class="card"><h3>업무별 신청 현황</h3><p>담당자를 정해야 하는 업무 가운데 신청이 없거나 적은 것을 색으로 표시합니다.</p><div class="sc" id="rd"></div></div>
+<div class="card" id="rhc"><h3>부장별 희망자</h3><p>보직 희망란과 업무 희망란에 적은 사람을 부장마다 모았습니다. 괄호는 희망 순위입니다.</p><div class="sc" id="rh"></div></div>
+<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3>경합 조정</h3><label class="sw"><input type="checkbox" id="conOn" checked aria-label="경합 조정 사용"></label></div>
+<div id="conB"><p>같은 희망 순위에 자리보다 많은 사람이 몰리면 위에서부터 차례로 비교합니다. 아래는 예시 기준이니 <b>우리 학교에서 정한 기준으로 바꾸세요.</b> 순서를 옮기거나 끌 수 있습니다.</p><div id="rules"></div><div id="conR" style="margin-top:18px"></div><p class="sm" style="margin:14px 0 0">부장, 특수학급, 유치원에는 적용하지 않습니다. 참고용이며 개인 사정은 따로 살펴 주세요.</p></div></div>
 <div class="card"><h3>보직과 교과전담 희망</h3><div class="sc" id="rb" style="margin-top:12px"></div></div>
 <div class="card" id="rkc"><h3>유치원 희망</h3><div class="sc" id="rk" style="margin-top:12px"></div></div>
 <div class="card"><h3>인사 참고사항</h3><div class="sc" id="rt" style="margin-top:12px"></div></div>
@@ -225,7 +229,10 @@ const BASE=`3|교무부|교무기획|교무부장|부장
 // 부장 업무는 '교무부장'처럼 보직명을 업무명으로 쓰고, 원래 업무명은 alt로 남겨 함께 찾는다
 const headFirst=d=>d.title?{...d,name:d.title,alt:d.name===d.title?'':d.name}:{...d,alt:d.alt||''};
 const baseDuties=()=>BASE.split('\n').map(l=>{const[no,dept,name,title,type]=l.split('|');return headFirst({no,dept,name,title,type,kind:E})});
-const S={school:'',year:new Date().getFullYear()+1,quota:[3,3,3,3,3,3],duties:baseDuties(),dutySrc:'기본 목록',roster:[],people:[],alias:{},fail:[]};
+// 경합(같은 희망 순위에 여러 명) 조정 기준: 위에서부터 차례로 비교
+const RULE={cur:['본교 경력','본교(현임교) 근무 경력이 긴 사람'],grade:['올해 담당 학년','올해 맡은 학년이 아래 순서에서 앞선 사람'],city:['본시·군 경력','본시·군 근무 경력이 긴 사람'],car:['총교육경력','총교육경력이 긴 사람']};
+function ruleInit(){return{con:true,rule:['cur','grade','city','car'].map(k=>({k,on:true})),gorder:'6학년 > 1학년 > 그 외 학년 > 교과전담'}}
+const S={school:'',year:new Date().getFullYear()+1,quota:[3,3,3,3,3,3],duties:baseDuties(),dutySrc:'기본 목록',roster:[],people:[],alias:{},fail:[],...ruleInit()};
 let seq=0;
 
 /* ---------- 한글(.hwpx) 읽기 ---------- */
@@ -259,7 +266,7 @@ const gradeOf=(s,kind)=>{s=val(s);if(!s)return'';if(kind===K){return s.replace(/
   if(/전담/.test(s))return'전담';if(/특수|도움/.test(s))return'특수학급';const m=s.match(/[1-6]/);return m?m[0]+'학년':s};
 const yn=s=>{s=nx(s);if(/[○OoＯ◯][,\/·][×xXＸ]/.test(s))return'미기재';if(/[○OＯ◯oV✓]/.test(s.replace(/희망여부/,'')))return'○';if(/[×XxＸ]/.test(s))return'×';return'미기재'};
 const people=()=>S.people.filter(p=>p.use);
-function newPerson(o){return Object.assign({id:++seq,file:'',time:0,name:'',kind:E,hist:{},g:R6.map(()=>''),d:R6.map(()=>''),boYn:'미기재',bo:[],jeYn:'미기재',je:[],grad:'',note:'',car:'',cur:'',tags:new Set(),tagText:'',neg:false,use:true},o)}
+function newPerson(o){return Object.assign({id:++seq,file:'',time:0,name:'',kind:E,hist:{},g:R6.map(()=>''),d:R6.map(()=>''),boYn:'미기재',bo:[],jeYn:'미기재',je:[],grad:'',note:'',car:'',cur:'',city:'',recent:'',tags:new Set(),tagText:'',neg:false,use:true},o)}
 const splitBo=s=>val(s.replace(/부장명\s*:?/g,'').replace(/^[○×OX]$/,'')).split(/[,\/·、]|\s및\s/).map(x=>x.trim()).filter(x=>!blank(x));
 const subj=s=>val(s.replace(/[()]/g,' ').replace(/교과/g,' ').replace(/\s*-\s*/g,' ').trim());
 function parseForm(docs){
@@ -272,7 +279,7 @@ function parseForm(docs){
       const cells=after(row,null);
       cells.forEach((c,i)=>{const t=nx(c.t),v=cells[i+1]?.t||'';
         if(t==='성명'&&!p.name)p.name=nx(v).replace(/\(.*$/,'').replace(/[^가-힣A-Za-z]/g,'');
-        if(t==='총교육경력')p.car=val(v);if(t==='현임교경력')p.cur=val(v)});
+        if(t==='총교육경력')p.car=val(v);if(t==='현임교경력')p.cur=val(v);if(/^본(시|군|시군)경력$/.test(t))p.city=val(v)});
       let m=k.match(/^(20\d\d)학년도$/);
       if(m&&cells.length>=3)p.hist[m[1]]=[val(cells[1].t),val(cells[2].t)];
       if(!top)continue;
@@ -376,7 +383,7 @@ async function addForms(files){
   sortPeople();render();
 }
 function sortPeople(){const i=n=>{const k=S.roster.findIndex(r=>r.name===n);return k<0?999:k};S.people.sort((a,b)=>(a.kind===K)-(b.kind===K)||i(a.name)-i(b.name)||a.name.localeCompare(b.name,'ko'))}
-const XH=['성명','구분','학년 1희망','학년 2희망','학년 3희망','학년 4희망','학년 5희망','학년 6희망','업무 1희망','업무 2희망','업무 3희망','업무 4희망','업무 5희망','업무 6희망','보직 희망','희망 부장','전담 희망','희망 교과','대학원 재학','인사 참고사항','총교육경력','현임교경력'];
+const XH=['성명','구분','학년 1희망','학년 2희망','학년 3희망','학년 4희망','학년 5희망','학년 6희망','업무 1희망','업무 2희망','업무 3희망','업무 4희망','업무 5희망','업무 6희망','보직 희망','희망 부장','전담 희망','희망 교과','대학원 재학','인사 참고사항','총교육경력','현임교경력','본시경력','올해 담당 학년'];
 async function readXlsx(buf){
   const wb=new ExcelJS.Workbook();await wb.xlsx.load(buf);const ws=wb.worksheets[0];let hr=0,col={};
   const tx=c=>{const v=c.value;return v==null?'':typeof v==='object'?(v.richText?v.richText.map(x=>x.text).join(''):String(v.result??v.text??'')):String(v)};
@@ -387,9 +394,37 @@ async function readXlsx(buf){
   ws.eachRow((r,i)=>{if(i<=hr)return;const g=h=>col[nx(h)]?tx(r.getCell(col[nx(h)])).trim():'';const name=nx(g('성명'));if(!name||/^\(?예시/.test(name))return;
     if(!XH.slice(2,20).some(h=>val(g(h))))return; // 이름만 있고 비어 있는 줄은 미제출
     const kind=/유치/.test(g('구분'))?K:E,y=s=>s?yn(s):'미기재';
-    out.push(newPerson({name,kind,g:R6.map(k=>gradeOf(g(`학년 ${k+1}희망`),kind)),d:R6.map(k=>val(g(`업무 ${k+1}희망`))),boYn:y(g('보직 희망')),bo:splitBo(g('희망 부장')),jeYn:y(g('전담 희망')),je:g('희망 교과').split(',').map(x=>x.trim()).filter(Boolean),grad:val(g('대학원 재학')),note:val(g('인사 참고사항')),car:g('총교육경력'),cur:g('현임교경력')}))});
+    out.push(newPerson({name,kind,g:R6.map(k=>gradeOf(g(`학년 ${k+1}희망`),kind)),d:R6.map(k=>val(g(`업무 ${k+1}희망`))),boYn:y(g('보직 희망')),bo:splitBo(g('희망 부장')),jeYn:y(g('전담 희망')),je:g('희망 교과').split(',').map(x=>x.trim()).filter(Boolean),grad:val(g('대학원 재학')),note:val(g('인사 참고사항')),car:g('총교육경력'),cur:g('현임교경력'),city:g('본시경력'),recent:g('올해 담당 학년')}))});
   if(!out.length)throw Error('입력된 사람이 없습니다');return out;
 }
+
+/* ---------- 경합 조정 ---------- */
+const mon=v=>{const m=String(v||'').match(/(\d+)\s*(?:[.년]\s*(\d+))?/);if(!m)return 0;const a=+(m[2]||0);return +m[1]*12+(a<12?a:Math.floor(a/10))};
+const oddCar=v=>{const m=String(v||'').match(/^\s*\d+\s*(?:[.년]\s*(\d+)\s*(?:개월|월)?)?\s*년?\s*$/);return !!v&&(!m||+(m[1]||0)>11)};
+function recentOf(p){ // 올해 담당: 명단의 담당 → 엑셀 입력표 → 희망서 경력란 순으로 찾는다
+  for(const t of[S.roster.find(r=>r.name===p.name)?.pos,p.recent,p.hist[S.year-1]?.[0]]){if(!t)continue;
+    if(/전담|특수|도움/.test(t))return'교과전담';const c=t.match(/^\s*([1-6])\s*-\s*\d/);if(c)return c[1]+'학년';
+    const d=[...new Set(t.match(/[1-6]/g)||[])];if(d.length===1)return d[0]+'학년';if(d.length>1)return'교과전담'}
+  return''}
+const gtok=()=>S.gorder.split(/[>,]/).map(x=>x.trim()).filter(Boolean);
+function gradeOrd(p){const g=recentOf(p),T=gtok();let i=g==='교과전담'?T.findIndex(t=>/전담/.test(t)):g?T.findIndex(t=>!/전담|외/.test(t)&&t.match(/[1-6]/)?.[0]===g[0]):-1;if(i<0&&g&&g!=='교과전담')i=T.findIndex(t=>/외/.test(t));return i<0?T.length+1:i+1}
+const onRules=()=>S.rule.filter(r=>r.on);
+const rkey=p=>onRules().map(r=>r.k==='grade'?gradeOrd(p):-mon(p[r.k]));
+const kcmp=(a,b)=>{for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]-b[i];return 0};
+function pick(L,seat){ // L: [{p,key}] 정렬됨 → 우선 대상 / 동순위 / 다음 희망
+  if(L.length<=seat)return{win:L,tie:[],out:[],left:0,why:''};if(seat<=0)return{win:[],tie:[],out:L,left:0,why:''};
+  const a=L[seat-1].key,b=L[seat].key,i=a.findIndex((x,k)=>x!==b[k]);
+  if(i>=0)return{win:L.slice(0,seat),tie:[],out:L.slice(seat),left:0,why:RULE[onRules()[i].k][0]};
+  const win=L.filter(x=>kcmp(x.key,a)<0);return{win,tie:L.filter(x=>!kcmp(x.key,a)),out:L.filter(x=>kcmp(x.key,a)>0),left:seat-win.length,why:''}}
+function contest(el,known){
+  const all=el.filter(p=>p.g[0]!=='특수학급').map(p=>({p,n:p.name,key:rkey(p)})).sort((a,b)=>kcmp(a.key,b.key)||a.n.localeCompare(b.n,'ko'));
+  all.forEach(x=>{x.rank=1+all.filter(y=>kcmp(y.key,x.key)<0).length;x.same=all.filter(y=>y!==x&&!kcmp(y.key,x.key)).map(y=>y.n)});
+  const grades=GR.map((g,i)=>{const L=all.filter(x=>x.p.g[0]===g);return{name:g,seat:S.quota[i],k:0,L,...pick(L,S.quota[i])}});
+  const duties=known.filter(d=>d.type==='일반').map(d=>{const k=R6.find(k=>d.n[k]);if(k===undefined)return{name:d.name,seat:1,k:-1,L:[],win:[],tie:[],out:[],left:0,why:''};const L=all.filter(x=>duty(x.p.d[k],E)===d.name);return{name:d.name,seat:1,k,L,...pick(L,1)}});
+  // 1희망부터 6희망까지 차례로 적용한 예시. 동순위는 자리만 비워 두고 협의로 남긴다
+  const seat=[...S.quota],put=GR.map(()=>[]),hold=[];let un=[...all];
+  for(const k of R6)GR.forEach((g,i)=>{if(!seat[i])return;const L=un.filter(x=>x.p.g[k]===g);if(!L.length)return;const r=pick(L,seat[i]);r.win.forEach(x=>put[i].push(`${x.n}(${k+1}희망)`));seat[i]-=r.win.length;const gone=new Set(r.win);if(r.tie.length){hold.push({g,k,names:r.tie.map(x=>x.n),n:r.left});seat[i]-=r.left;r.tie.forEach(x=>gone.add(x))}un=un.filter(x=>!gone.has(x))});
+  return{all,grades,duties,step:{seat,put,hold,un:un.map(x=>x.n)}}}
 
 /* ---------- 통계 ---------- */
 function stats(){
@@ -398,7 +433,8 @@ function stats(){
   const extra=[...new Set(el.flatMap(p=>p.g).filter(x=>x&&!GR.includes(x)&&x!=='특수학급'))];
   const grades=[...GR,...extra].map((g,i)=>({g,q:i<6?S.quota[i]:null,who:R6.map(k=>el.filter(p=>p.g[k]===g).map(p=>p.name))}));
   const mk=(d,ppl)=>{const who=R6.map(k=>ppl.filter(p=>duty(p.d[k],p.kind)===d.name).map(p=>p.name)),n=who.map(w=>w.length);
-    const bo=d.type==='부장'?ppl.filter(p=>p.boYn==='○'&&p.bo.some(b=>headOf(b,p.kind)===d.name)).map(p=>p.name):[];
+    const only=d.type==='부장'&&dutiesOf(d.kind,'부장').length===1;
+    const bo=d.type==='부장'?ppl.filter(p=>p.boYn==='○'&&(only||p.bo.some(b=>headOf(b,p.kind)===d.name))).map(p=>p.name):[];
     const tot=n.reduce((a,b)=>a+b,0),t3=n[0]+n[1]+n[2];
     const st=!tot?(bo.length?'보직 희망만':'신청 없음'):!t3?'4희망 이하만':!n[0]?'1희망 없음':n[0]===1?'1희망 1명':`1희망 ${n[0]}명 경합`;
     return{...d,who,n,bo,tot,t3,st}};
@@ -407,7 +443,8 @@ function stats(){
   const other=[...new Set(el.flatMap(p=>p.d.map(x=>duty(x,E))).filter(x=>x&&!names.has(x)))].map(name=>mk({no:'',dept:'목록에 없음',name,title:'',type:'일반',kind:E},el));
   const kd=dutiesOf(K).map(d=>mk(d,ki));
   const miss=S.roster.filter(r=>!people().some(p=>p.name===r.name));
-  return{el,ki,wants,grades,duties:[...known,...other],known,fixed,kd,miss};
+  const heads=[...known,...kd].filter(d=>d.type==='부장'),noHead=[...el,...ki].filter(p=>p.boYn==='○'&&!heads.some(d=>d.bo.includes(p.name))).map(p=>p.name);
+  return{heads,noHead,con:S.con?contest(el,known):null,el,ki,wants,grades,duties:[...known,...other],known,fixed,kd,miss};
 }
 
 /* ---------- 화면 ---------- */
@@ -453,10 +490,19 @@ function renderResult(){
   $('#rd').innerHTML=`<table><tr><th class="l">업무</th>${R6.map(i=>`<th>${i+1}</th>`).join('')}<th class="l">희망자 (순위)</th><th class="l">보직 희망</th><th>상태</th></tr>${s.duties.map(d=>`<tr><td class="l nm">${esc(d.name)}${d.alt?` <span class="sm">${esc(d.alt)}</span>`:''}</td>${d.n.map(n=>`<td class="h" ${heat(n,6)}>${n||'<span class="sm">0</span>'}</td>`).join('')}<td class="l sm">${esc(d.who.flatMap((w,k)=>w.map(n=>`${n}(${k+1})`)).join(', '))}</td><td class="l">${esc(d.bo.join(', '))}</td><td><span class="pill ${stc(d.st)}">${d.st}</span></td></tr>`).join('')}</table>`;
   const bo=people().filter(p=>p.boYn==='○'),je=people().filter(p=>p.jeYn==='○');
   $('#rb').innerHTML=`<table><tr><th>구분</th><th>성명</th><th class="l">희망</th><th>학년 1희망</th></tr>${[...bo.map(p=>['보직',p,p.bo]),...je.map(p=>['전담',p,p.je])].map(([a,p,l])=>`<tr><td>${a}</td><td class="nm">${esc(p.name)}</td><td class="l">${esc(l.join(', ')||'(적지 않음)')}</td><td>${esc(p.g[0])}</td></tr>`).join('')||'<tr><td colspan="4">희망자가 없습니다</td></tr>'}</table>`;
+  $('#rhc').hidden=!s.heads.length;const wr=(d,a,b)=>d.who.slice(a,b).flatMap((w,k)=>w.map(n=>`${n}(${a+k+1})`)).join(', ');
+  $('#rh').innerHTML=`<table><tr><th class="l">부장</th><th class="l">보직 희망란</th><th class="l">업무 희망란 (순위)</th></tr>${s.heads.map(d=>`<tr><td class="l nm">${esc(d.name)}${d.alt?` <span class="sm">${esc(d.alt)}</span>`:''}</td><td class="l">${esc(d.bo.join(', '))||'<span class="sm">없음</span>'}</td><td class="l">${esc(wr(d,0,6))||'<span class="sm">없음</span>'}</td></tr>`).join('')}</table>${s.noHead.length?`<p class="sm" style="margin:12px 0 0">보직을 희망했지만 어느 부장인지 알 수 없는 사람: ${esc(s.noHead.join(', '))}</p>`:''}`;
+  renderCon(s.con);
   $('#rkc').hidden=!s.ki.length;
   $('#rk').innerHTML=`<table><tr><th>성명</th><th>구분</th>${R6.map(i=>`<th>${i+1}희망</th>`).join('')}</tr>${s.ki.map(p=>`<tr><td class="nm" rowspan="2">${esc(p.name)}</td><td>연령</td>${p.g.map(x=>`<td>${esc(x)}</td>`).join('')}</tr><tr><td>업무</td>${p.d.map(x=>`<td>${esc(duty(x,K))}</td>`).join('')}</tr>`).join('')}</table>`;
   renderTags();
 }
+function renderRule(){
+  $('#conOn').checked=S.con;$('#conB').hidden=!S.con;
+  $('#rules').innerHTML=S.rule.map((r,i)=>`<div class="rule" data-r="${i}"><b>${r.on?S.rule.slice(0,i+1).filter(x=>x.on).length:'–'}</b><span>${RULE[r.k][1]}${r.k==='grade'?`<input data-go value="${esc(S.gorder)}" aria-label="학년 순서">`:''}</span><button data-up aria-label="${RULE[r.k][0]} 위로"${i?'':' disabled'}>↑</button><button data-dn aria-label="${RULE[r.k][0]} 아래로"${i<S.rule.length-1?'':' disabled'}>↓</button><label class="sw"><input type="checkbox" data-on${r.on?' checked':''} aria-label="${RULE[r.k][0]} 사용"></label></div>`).join('')}
+function renderCon(c){if(!c)return;const nm=L=>L.map(x=>x.n).join(', '),R=[...c.grades.map(x=>({...x,t:'학년'})),...c.duties.map(x=>({...x,t:'업무'}))].filter(x=>x.L.length>x.seat);
+  const odd=c.all.filter(x=>onRules().some(r=>r.k==='grade'?!recentOf(x.p):!x.p[r.k]||oddCar(x.p[r.k]))).map(x=>x.n);
+  $('#conR').innerHTML=(odd.length?`<div class="msg org">경력이나 올해 담당 학년이 비어 있거나 표기가 특이합니다. 희망서를 확인하세요: ${esc(odd.join(', '))}</div>`:'')+(R.length?`<div class="sc"><table><tr><th class="l">경합</th><th>희망 / 자리</th><th class="l">우선 대상</th><th class="l">동순위 협의</th><th>가른 기준</th></tr>${R.map(x=>`<tr><td class="l nm">${esc(x.name)} <span class="sm">${x.k+1}희망</span></td><td class="h">${x.L.length} / ${x.seat}</td><td class="l">${esc(nm(x.win))}</td><td class="l org">${x.tie.length?esc(nm(x.tie))+` 중 ${x.left}명`:''}</td><td>${esc(x.why)}</td></tr>`).join('')}</table></div>`:'<p class="sm">자리보다 희망자가 많은 곳이 없습니다.</p>')}
 function renderTags(){$('#rt').innerHTML=`<table><tr><th class="l">분류</th><th>인원</th><th class="l">해당 교사</th></tr>${TAGS.map(t=>{const w=people().filter(p=>p.tags.has(t)).map(p=>p.name);return`<tr><td class="l nm">${t}</td><td class="h">${w.length}</td><td class="l">${esc(w.join(', '))}</td></tr>`}).join('')}</table>`}
 
 /* ---------- 엑셀 ---------- */
@@ -477,9 +523,10 @@ function buildXlsx(inc){
   const nmH=(w,per)=>Math.max(20,16*Math.max(1,...w.map(x=>Math.ceil(x.length/per)))+4);
   const S0=sheet('요약',`${Y}학년도 학년·업무 희망 요약`,by,[16,12,12,12,12,12,12,42]);
   const SU=sheet('업무별 신청 현황','업무별 신청 현황','업무분장표에서 담당자를 정해야 하는 업무 기준. 보직 희망란에 적은 것도 함께 표시',[6,17,20,9,7,7,7,7,7,7,9,8,20,44,17]);
+  const SX=s.con?sheet('경합 조정','경합 조정 기준과 적용 결과','같은 희망 순위에 여러 명이 몰렸을 때 적용. 특수학급, 부장, 유치원에는 적용하지 않았습니다',[16,14,13,14,13,13,46,22,24]):null;
   const SG=sheet('학년 희망','학년 희망 순위별 통계','특수학급 희망은 뺐습니다. 인원수는 [개인별 희망] 시트에서 자동 계산',[12,17,17,17,17,17,17,11,12,12]);
   const SD=sheet('업무 희망','업무 희망 순위별 통계','업무 희망란에 적은 것만 셉니다. 인원수는 [개인별 희망] 시트에서 자동 계산',[17,18,18,18,18,18,18,12,12]);
-  const SB=sheet('보직·전담 희망','보직교사 및 교과전담 희망','희망 여부에 ○ 표시한 사람',[14,14,36,16,16]);
+  const SB=sheet('보직·전담 희망','보직교사 및 교과전담 희망','희망 여부에 ○ 표시한 사람',[20,16,36,24,20]);
   const SK=s.ki.length?sheet('유치원','유치원 희망',`교사 ${s.ki.length}명`,[14,18,18,18,18,18,18,14]):null;
   const SW=sheet('편성 작업표','편성 작업표','노란 칸에 배정 학년과 업무를 고르면 몇 희망인지, 남은 자리와 담당자가 없는 업무가 자동 표시됩니다. 예) 본인 1희망 학년을 고르면 "1희망"',[5,10,12,8,8,8,8,8,8,12,10,15,15,15,15,15,15,17,10,24,3,10,8,8,10]);
   const SP=sheet('개인별 희망','개인별 희망 원자료','업무명은 업무 목록 기준으로 통일했습니다',[5,10,13,...R6.map(()=>9),...R6.map(()=>15),9,24,9,20,9,9]);
@@ -515,7 +562,8 @@ function buildXlsx(inc){
   const list=(t,arr)=>{if(!arr.length)return;sec(SU,q,t);head(SU,q+1,['순','부서','업무명','구분']);wide(SU,q+1,5,15,'희망자 (희망 순위)',{h:1});arr.forEach((d,i)=>{const r=q+2+i;[d.no,d.dept,d.name,d.type].forEach((v,c)=>put(SU,r,c+1,v));wide(SU,r,5,15,d.who.flatMap((x,k)=>x.map(m=>`${m}(${k+1})`)).join(', ')+(d.bo.length?` / 보직: ${d.bo.join(', ')}`:''),{l:1});SU.getRow(r).height=30});q+=arr.length+3};
   list('3. 담당 직위가 정해진 업무',s.fixed);if(s.ki.length)list('4. 유치원 업무',s.kd);
   // 보직 전담
-  let r=4;[['1. 보직교사 희망','희망 부장',people().filter(p=>p.boYn==='○'),'bo'],['2. 교과전담 희망','희망 교과 (적은 순서)',s.el.filter(p=>p.jeYn==='○'),'je']].forEach(([t,h,L,k])=>{sec(SB,r,t);head(SB,r+1,['성명','담당',h,'학년 1희망','업무 1희망']);r+=2;L.forEach(p=>{[p.name,pos(p.name)||p.kind,p[k].join(', ')||'(적지 않음)',p.g[0],duty(p.d[0],p.kind)].forEach((v,c)=>put(SB,r,c+1,v,{b:!c}));SB.getRow(r++).height=22});r++});
+  let r=4;if(s.heads.length){sec(SB,r,`1. ${s.heads.length}부장별 희망자`);head(SB,r+1,['부장','분장표 업무','보직 희망란에 적은 사람','업무 희망란\n1~3희망','업무 희망란\n4~6희망']);r+=2;const w=(d,a,b)=>d.who.slice(a,b).flatMap((x,k)=>x.map(n=>`${n}(${a+k+1})`)).join(', ');s.heads.forEach(d=>{[d.name,d.alt||'',d.bo.join(', '),w(d,0,3),w(d,3,6)].forEach((v,c)=>put(SB,r,c+1,v,{b:!c}));SB.getRow(r++).height=30});memo(SB,r,'괄호 안은 희망 순위입니다.'+(s.noHead.length?' 어느 부장인지 알 수 없는 사람: '+s.noHead.join(', '):''));r+=2}
+  [['2. 보직교사 희망','희망 부장',people().filter(p=>p.boYn==='○'),'bo'],['3. 교과전담 희망','희망 교과 (적은 순서)',s.el.filter(p=>p.jeYn==='○'),'je']].forEach(([t,h,L,k])=>{sec(SB,r,t);head(SB,r+1,['성명','담당',h,'학년 1희망','업무 1희망']);r+=2;L.forEach(p=>{[p.name,pos(p.name)||p.kind,p[k].join(', ')||'(적지 않음)',p.g[0],duty(p.d[0],p.kind)].forEach((v,c)=>put(SB,r,c+1,v,{b:!c}));SB.getRow(r++).height=22});r++});
   const bl=people().filter(p=>p.boYn==='미기재'||(p.kind===E&&p.jeYn==='미기재')).map(p=>p.name);if(bl.length)memo(SB,r,'희망 여부 미기재(보직 또는 전담): '+bl.join(', '));
   if(SK){sec(SK,4,'1. 연령 희망');head(SK,5,['성명',...rk]);s.ki.forEach((p,i)=>[p.name,...p.g].forEach((v,c)=>put(SK,6+i,c+1,v,{b:!c})));const a=8+s.ki.length;sec(SK,a,'2. 업무 희망');head(SK,a+1,['성명',...rk,'보직 희망']);s.ki.forEach((p,i)=>{[p.name,...p.d.map(x=>duty(x,K)),p.boYn].forEach((v,c)=>put(SK,a+2+i,c+1,v,{b:!c}));SK.getRow(a+2+i).height=30})}
   // 작업표
@@ -531,6 +579,20 @@ function buildXlsx(inc){
   sec(SW,13,'업무별 배정 확인',22);wide(SW,14,22,24,'업무',{h:1});put(SW,14,25,'배정 인원',{h:1});
   U.forEach((d,i)=>{const r=15+i;wide(SW,r,22,24,d.name,{});put(SW,r,25,F(`COUNTIF($R$5:$R$${z},V${r})`,0));if(!SW.getRow(r).height)SW.getRow(r).height=22});
   cf(SW,'Y5:Y10',['Y5<0','FFF4B6B6']);if(U.length)cf(SW,`Y15:Y${14+U.length}`,['Y15=0','FFFFF2CC']);cf(SW,`K5:K${z}`,['K5="희망 외"','FFF4B6B6']);cf(SW,`S5:S${z}`,['S5="희망 외"','FFF4B6B6']);
+  if(SX){const c=s.con,on=onRules(),nm=L=>L.map(x=>x.n).join(', '),ord=L=>L.map(x=>`${x.n}(${x.rank})`).join(', ');
+    sec(SX,4,'1. 배정 기준');put(SX,5,1,'순위',{h:1});wide(SX,5,2,7,'기준',{h:1});
+    [['먼저','희망 순위가 높은 사람 (1희망자가 2희망자보다 우선)'],...on.map((x,i)=>[`${i+1}순위`,RULE[x.k][x.k==='grade'?0:1]+(x.k==='grade'?`: ${gtok().join(' > ')}`:'')]),['같으면','동순위로 표시. 협의가 필요합니다']].forEach(([a,b],i)=>{put(SX,6+i,1,a,{b:1});wide(SX,6+i,2,7,b,{l:1});SX.getRow(6+i).height=22});
+    let q=9+on.length;sec(SX,q,'2. 교사별 우선순위');head(SX,q+1,['성명','담당','본교 경력\n(개월)','올해 담당','담당 순서','본시·군 경력\n(개월)','희망서에 적힌 경력 (년.월)','우선순위','총교육경력\n(개월)']);
+    const f0=q+2,f1=f0+Math.max(c.all.length,1)-1,COL={cur:['C','>'],grade:['E','<'],city:['F','>'],car:['I','>']},rg=x=>`$${x}$${f0}:$${x}$${f1}`;
+    c.all.forEach((x,i)=>{const w=f0+i,p=x.p,eq=[],T=on.map(o=>{const[a,op]=COL[o.k],t=`COUNTIFS(${[...eq,`${rg(a)},"${op}"&${a}${w}`].join(',')})`;eq.push(`${rg(a)},${a}${w}`);return t});
+      [x.n,pos(x.n),mon(p.cur),recentOf(p)||'확인 필요',gradeOrd(p),mon(p.city),`본교 ${p.cur||'미기재'} · 본시 ${p.city||'미기재'} · 총 ${p.car||'미기재'}`,F(['1',...T].join('+'),x.rank),mon(p.car)].forEach((v,k)=>put(SX,w,k+1,v,{b:!k||k===7}));SX.getRow(w).height=22});
+    memo(SX,f1+1,'경력은 희망서에 본인이 적은 값입니다. 결정에 쓰기 전에 인사기록과 맞춰 보세요. 미기재는 0개월로 계산했습니다.');
+    const tbl=(t,L,h)=>{sec(SX,q,t);['학년·업무',h,'희망 인원'].forEach((v,i)=>put(SX,q+1,i+1,v,{h:1}));wide(SX,q+1,4,6,'우선 대상',{h:1});['기준 순서 (괄호는 우선순위)','동순위 협의','순서를 가른 기준'].forEach((v,i)=>put(SX,q+1,7+i,v,{h:1}));q+=2;L.forEach(x=>{put(SX,q,1,x.name,{b:1});put(SX,q,2,h==='학급 수'?x.seat:x.k<0?'-':`${x.k+1}희망`);put(SX,q,3,x.L.length);wide(SX,q,4,6,nm(x.win)||(x.L.length?'협의 필요':'없음'),{l:1,b:1});put(SX,q,7,ord(x.L),{l:1});put(SX,q,8,x.tie.length?`${nm(x.tie)} 중 ${x.left}명`:'',{l:1,f:x.tie.length?'FFFFF2CC':0});put(SX,q,9,x.why);SX.getRow(q).height=Math.max(24,16*Math.ceil(ord(x.L).length/30)+6);q++});q++};
+    q=f1+3;tbl('3. 학년 1희망 경합',c.grades,'학급 수');tbl('4. 업무 경합 (부장 제외, 가장 높은 희망 순위끼리 비교)',c.duties,'희망 순위');
+    memo(SX,q-1,'한 사람이 여러 업무의 우선 대상이 될 수 있습니다. 본인 희망 순위가 높은 업무를 먼저 보고, 나머지는 다음 사람에게 넘깁니다.');q++;
+    sec(SX,q,'5. 학년 희망에 기준을 차례로 적용한 예시 (참고용)');['학년','학급 수','배정'].forEach((v,i)=>put(SX,q+1,i+1,v,{h:1}));wide(SX,q+1,4,7,'배정 예시 (괄호는 몇 희망인지)',{h:1});put(SX,q+1,8,'남은 자리',{h:1});q+=2;
+    GR.forEach((g,i)=>{const h=c.step.hold.filter(x=>x.g===g).map(x=>`[협의] ${x.names.join(', ')} 중 ${x.n}명(${x.k+1}희망)`);put(SX,q,1,g,{b:1});put(SX,q,2,S.quota[i]);put(SX,q,3,c.step.put[i].length);wide(SX,q,4,7,[...c.step.put[i],...h].join(', '),{l:1});put(SX,q,8,c.step.seat[i]);SX.getRow(q).height=24;q++});
+    memo(SX,q++,'배정되지 않은 사람: '+(c.step.un.join(', ')||'없음'));memo(SX,q,'희망 학년만 본 계산입니다. 교과전담, 부장, 개인 사정, 미제출자는 반영하지 않았습니다. 그대로 배정하지 말고 출발점으로만 쓰세요.')}
   if(SN){head(SN,4,['성명',...TAGS,'표시 문구']);const L=people().filter(p=>p.tags.size);L.forEach((p,i)=>{const r=5+i;put(SN,r,1,p.name,{b:1});TAGS.forEach((t,k)=>put(SN,r,2+k,p.tags.has(t)?'○':''));put(SN,r,9,p.tagText,{l:1});SN.getRow(r).height=24});const r=5+L.length;put(SN,r,1,'계',{b:1,f:'FFF2F2F2'});TAGS.forEach((t,k)=>put(SN,r,2+k,L.length?F(`COUNTIF(${CL(2+k)}5:${CL(2+k)}${r-1},"○")`,L.filter(p=>p.tags.has(t)).length):0,{b:1,f:'FFF2F2F2'}));put(SN,r,9,'',{f:'FFF2F2F2'});memo(SN,r+2,'원문은 옮기지 않았습니다. 자세한 내용은 희망서 원본에서 확인하세요.')}
   // 요약
   sec(S0,4,'1. 학년별 1희망과 학급 수');head(S0,5,['학년','학급 수','1희망','차이','2희망','3희망','1~2희망','1희망자']);
@@ -543,7 +605,7 @@ function buildXlsx(inc){
   return wb;
 }
 async function formXlsx(){
-  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('입력표');ws.addRow(XH);ws.addRow(['(예시)김하늘','초등','4학년','3학년','2학년','','','','창의인성','독서','','','','','○','정보과학교육부장','×','','','육아시간 사용 예정','7.00','1.00']);
+  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('입력표');ws.addRow(XH);ws.addRow(['(예시)김하늘','초등','4학년','3학년','2학년','','','','창의인성','독서','','','','','○','정보과학교육부장','×','','','육아시간 사용 예정','7.00','1.00','4.00','2학년']);
   XH.forEach((h,i)=>{ws.getColumn(i+1).width=i===19?36:/업무|부장|교과|성명/.test(h)?16:11;const c=ws.getCell(1,i+1);c.fill=fill(NAVY);c.font={name:FN,size:10,bold:true,color:{argb:'FFFFFFFF'}};c.alignment={horizontal:'center',vertical:'middle'};ws.getCell(2,i+1).font={name:FN,size:10,italic:true,color:{argb:'FF808080'}}});ws.getRow(1).height=26;ws.views=[{state:'frozen',ySplit:1,xSplit:1}];
   // 명단이 있으면 아직 희망서를 올리지 않은 사람을 미리 채움
   S.roster.filter(r=>!people().some(p=>p.name===r.name)&&!/교장|원장|교감|원감|행정|실무|주무|조리|영양|전담사/.test(r.pos)).forEach((r,i)=>{ws.getCell(3+i,1).value=r.name;ws.getCell(3+i,2).value=/유치|세반|잎반/.test(r.pos)?'유치원':'초등'});
@@ -561,7 +623,7 @@ async function makeForm(kind,person){
   const{z,names,docs}=await sections(b64(kind===K?TPL.k:TPL.e)),d=docs[0],off=S.year-2027;
   for(const t of[...d.getElementsByTagName('*')].filter(x=>x.localName==='t'&&!x.children.length)){let s=t.textContent;if(off)s=s.replace(/20(2[4-7])/g,(m,a)=>+('20'+a)+off);if(S.school)s=s.replace('○○초등학교',S.school);if(s!==t.textContent)t.textContent=s}
   if(person)for(const g of tables(d))for(let r=0;r<g.length;r++){const lab=g[r][0],k=nx(lab.t),c=after(g[r],lab),top=g[r-1]?.[0]!==lab;
-    if(k==='성명')setCell(c[0],person.name);if(k==='총교육경력'){setCell(c[0],person.car);const i=c.findIndex(x=>nx(x.t)==='현임교경력');setCell(c[i+1],person.cur)}
+    if(k==='성명')setCell(c[0],person.name);if(k==='총교육경력'){setCell(c[0],person.car);const i=c.findIndex(x=>nx(x.t)==='현임교경력'),j=c.findIndex(x=>nx(x.t)==='본시경력');setCell(c[i+1],person.cur);if(j>=0)setCell(c[j+1],person.city)}
     if(!top)continue;
     if(k==='학년담임'||k==='희망연령')person.g.forEach((v,i)=>v&&setCell(c[i],v));
     if(k==='업무')person.d.forEach((v,i)=>v&&setCell(c[i],v));if(k==='희망업무'){const n=after(g[r+1],lab);person.d.forEach((v,i)=>v&&n[i]&&setCell(n[i],v))}
@@ -594,7 +656,8 @@ async function demo(){
   S.year=S.year||2027;S.school='한빛초등학교';S.quota=[3,3,3,3,2,2];
   S.duties=baseDuties().concat([['35','원무기획','원무부장','부장'],['36','연구,정보,방과후과정','','일반'],['37','안전,보건,유아학비','','일반']].map(([no,name,title,type])=>headFirst({no,dept:'유치원',name,title,type,kind:K})));
   S.dutySrc='예시 목록';S.people=[];S.alias={};
-  const P=DEMO.split('\n').map(l=>{const[name,pos,g,d,by,bo,jy,je,note,grad]=l.split('|'),k=/세/.test(g)?K:E,Y=x=>x==='미'||!x?'○, ×':x;return{pos,kind:k,person:newPerson({name,g:k===K?g.split(','):g.split(' ').map(x=>x+'학년'),d:d.split(','),boYn:Y(by),bo:bo?[bo]:[],jeYn:Y(jy),je:je?je.split(','):[],note,grad,car:'8.00',cur:'2.00'})}});
+  const P=DEMO.split('\n').map(l=>{const[name,pos,g,d,by,bo,jy,je,note,grad]=l.split('|'),k=/세/.test(g)?K:E,Y=x=>x==='미'||!x?'○, ×':x;return{pos,kind:k,person:newPerson({name,g:k===K?g.split(','):g.split(' ').map(x=>x+'학년'),d:d.split(','),boYn:Y(by),bo:bo?[bo]:[],jeYn:Y(jy),je:je?je.split(','):[],note,grad})}});
+  P.forEach((p,i)=>Object.assign(p.person,{cur:['3.00','1.00','2.00','2.00','1.00','3.00'][i%6],city:['5.00','4.00','7.00','3.00','6.00'][i%5],car:['12.00','8.00','15.06','6.00'][i%4]}));
   S.roster=P.map(p=>({name:p.person.name,pos:p.pos})).concat([{name:'문새벽',pos:'1-3'},{name:'배달래',pos:'4-4'},{name:'백송이',pos:'보건교사'}]);
   const files=[];for(const p of P)files.push(new File([await makeForm(p.kind,p.person)],`업무희망서(${p.person.name}).hwpx`));
   setup();await addForms(files);$('#s3').scrollIntoView();
@@ -627,7 +690,11 @@ $('#notes').onclick=e=>{const d=e.target.dataset.tag;if(!d)return;const[i,t]=d.s
   let a=p.tagText.split(',').map(x=>x.trim()).filter(Boolean);a=on?(a.some(x=>W.test(x))?a:[...a,t==='기타'?'원본 확인':t]):a.filter(x=>!W.test(x)&&x!==t);p.tagText=a.join(', ');document.querySelector(`[data-tt="${i}"]`).value=p.tagText;renderTags()};
 document.addEventListener('click',e=>{const k=e.target.dataset?.form;if(k)busy(e.target,async()=>k==='x'?formXlsx():dl(await makeForm(k==='k'?K:E),`${S.year}학년도 업무희망서 ${k==='k'?'유치원':'초등'}.hwpx`))});
 $('#xls').onclick=e=>busy(e.target,()=>save(buildXlsx($('#inc').checked),`${S.year}학년도 업무희망서 통계.xlsx`));
-$('#reset').onclick=()=>{S.people=[];S.roster=[];S.alias={};S.fail=[];S.school='';S.quota=[3,3,3,3,3,3];S.duties=baseDuties();S.dutySrc='기본 목록';setup();render();scrollTo(0,0)};
-setup();
+$('#reset').onclick=()=>{S.people=[];S.roster=[];S.alias={};S.fail=[];S.school='';S.quota=[3,3,3,3,3,3];S.duties=baseDuties();S.dutySrc='기본 목록';Object.assign(S,ruleInit());setup();renderRule();render();scrollTo(0,0)};
+const reRule=()=>{renderRule();if(S.people.length)renderResult()};
+$('#conOn').onchange=e=>{S.con=e.target.checked;reRule()};
+$('#rules').onchange=e=>{const i=+e.target.closest('[data-r]').dataset.r;if(e.target.dataset.on!==undefined)S.rule[i].on=e.target.checked;else S.gorder=e.target.value.trim()||ruleInit().gorder;reRule()};
+$('#rules').onclick=e=>{const d=e.target.dataset,up=d.up!==undefined;if(!up&&d.dn===undefined)return;const i=+e.target.closest('[data-r]').dataset.r,j=i+(up?-1:1);[S.rule[i],S.rule[j]]=[S.rule[j],S.rule[i]];reRule()};
+setup();renderRule();
 </script>
 </body></html>

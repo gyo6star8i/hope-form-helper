@@ -88,7 +88,8 @@ footer{text-align:center;color:var(--sub);font-size:13px;padding:30px 22px 60px;
 <div class="card"><h3>학교와 학급 수</h3><p>다음 학년도 일반 학급 수를 적어 주세요.</p>
 <div class="row" style="margin-bottom:16px"><label class="f" style="flex:2 1 200px">학교 이름<input id="school" placeholder="○○초등학교"></label><label class="f" style="flex:1 1 110px">학년도<input id="year" type="number"></label></div>
 <div class="q" id="quota"></div></div>
-<div class="card"><h3>업무 목록</h3><p>배부한 업무분장표(.hwpx)를 올리면 업무명을 읽어 옵니다. 올리지 않으면 기본 목록을 씁니다.</p>
+<div class="card"><h3>업무 목록</h3><p>우리 학교 업무분장표(.hwpx)를 올리면 업무가 자동으로 입력됩니다. 올리지 않으면 기본 목록을 씁니다.</p>
+<div class="msg"><b>올리기 전에 확인하세요.</b> 업무가 적힌 표의 제목 칸을 <b>업무명</b>으로 바꾸고 저장해 주세요. 담당업무, 분장업무처럼 다른 이름이면 읽지 못합니다.</div>
 <label class="drop s" id="d1" tabindex="0"><strong>업무분장표 올리기</strong><span id="d1t">끌어다 놓거나 눌러서 선택 (.hwpx)</span><input type="file" id="f1" accept=".hwpx" hidden></label>
 <details style="margin-top:14px" id="dd"><summary id="dsum"></summary><div><div id="duties"></div><button id="addD">업무 추가</button></div></details></div>
 <div class="card"><h3>교직원 명단 <span class="sm">선택</span></h3><p>성명과 담당을 붙여 넣으면 미제출자를 찾아 줍니다. 한 줄에 한 명씩, 엑셀에서 복사해도 됩니다.</p><textarea id="roster" placeholder="김하늘, 1-1&#10;이바다, 교과전담"></textarea></div>

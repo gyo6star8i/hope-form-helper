@@ -165,6 +165,7 @@ async function addForms(files){
   S.fail=[];
   for(const f of files){
     try{
+      if(/\.pdf$/i.test(f.name)){$('#pdfh').open=true;throw Error('PDF는 읽을 수 없습니다. 아래 [희망서가 PDF라면]에서 서식을 받아 옮겨 적어 주세요')}
       if(/\.hwp$/i.test(f.name))throw Error('구형 한글(.hwp)입니다. 한글에서 다른 이름으로 저장 → HWPX로 바꾸어 올려 주세요');
       const buf=await f.arrayBuffer();let ps;
       if(/\.xlsx$/i.test(f.name))ps=await readXlsx(buf);
@@ -189,6 +190,7 @@ async function readXlsx(buf){
   if(!col['학년1희망']&&!col['업무1희망'])throw Error('희망 열을 찾지 못했습니다. 엑셀 입력표를 내려받아 써 주세요');
   const out=[];
   ws.eachRow((r,i)=>{if(i<=hr)return;const g=h=>col[nx(h)]?tx(r.getCell(col[nx(h)])).trim():'';const name=nx(g('성명'));if(!name||/^\(?예시/.test(name))return;
+    if(!XH.slice(2,20).some(h=>val(g(h))))return; // 이름만 있고 비어 있는 줄은 미제출
     const kind=/유치/.test(g('구분'))?K:E,y=s=>s?yn(s):'미기재';
     out.push(newPerson({name,kind,g:R6.map(k=>gradeOf(g(`학년 ${k+1}희망`),kind)),d:R6.map(k=>val(g(`업무 ${k+1}희망`))),boYn:y(g('보직 희망')),bo:splitBo(g('희망 부장')),jeYn:y(g('전담 희망')),je:g('희망 교과').split(',').map(x=>x.trim()).filter(Boolean),grad:val(g('대학원 재학')),note:val(g('인사 참고사항')),car:g('총교육경력'),cur:g('현임교경력')}))});
   if(!out.length)throw Error('입력된 사람이 없습니다');return out;
@@ -327,7 +329,8 @@ function buildXlsx(inc){
   head(SW,4,['순','성명','담당',...rk.map(x=>'학년\n'+x),'배정 학년','학년\n희망순위',...rk.map(x=>'업무\n'+x),'배정 업무','업무\n희망순위',inc?'참고':'비고']);
   W.forEach((w,i)=>{const r=5+i;put(SW,r,1,i+1);put(SW,r,2,w.name,{b:1});put(SW,r,3,w.pos);R6.forEach(k=>{put(SW,r,4+k,w.p?F(`'개인별 희망'!${CL(4+k)}${w.q}&""`,w.p.g[k]):k?'':'미제출',{col:w.p?0:'FFC00000'});put(SW,r,12+k,w.p?F(`'개인별 희망'!${CL(10+k)}${w.q}&""`,duty(w.p.d[k],E)):k?'':'미제출',{col:w.p?0:'FFC00000'})});
     put(SW,r,10,'',{f:'FFFFF2CC'});put(SW,r,18,'',{f:'FFFFF2CC'});[['J',`D${r}:I${r}`,11],['R',`L${r}:Q${r}`,19]].forEach(([a,b,c])=>put(SW,r,c,F(`IF(${a}${r}="","",IF(D${r}="미제출","미제출",IFERROR(MATCH(${a}${r},${b},0)&"희망","희망 외")))`,''),{b:1}));put(SW,r,20,inc&&w.p?w.p.tagText||[...w.p.tags].join(', '):'',{l:1});SW.getRow(r).height=inc&&w.p&&w.p.tagText.length>16?32:22;
-    SW.getCell(r,10).dataValidation={type:'list',allowBlank:true,showErrorMessage:false,formulae:['"1학년,2학년,3학년,4학년,5학년,6학년,전담,특수학급"']};SW.getCell(r,18).dataValidation={type:'list',allowBlank:true,showErrorMessage:false,formulae:[`$V$15:$V$${14+U.length}`]}});
+    });
+  SW.dataValidations.add(`J5:J${z}`,{type:'list',allowBlank:true,showErrorMessage:false,formulae:['"1학년,2학년,3학년,4학년,5학년,6학년,전담,특수학급"']});if(U.length)SW.dataValidations.add(`R5:R${z}`,{type:'list',allowBlank:true,showErrorMessage:false,formulae:[`$V$15:$V$${14+U.length}`]});
   SW.views=[{state:'frozen',xSplit:3,ySplit:4,showGridLines:false}];head(SW,4,['학년','학급 수','배정','남은 자리'],22);
   GR.forEach((g,i)=>{const r=5+i;put(SW,r,22,g,{b:1});put(SW,r,23,S.quota[i]);put(SW,r,24,F(`COUNTIF($J$5:$J$${z},V${r})`,0));put(SW,r,25,F(`W${r}-X${r}`,S.quota[i]),{b:1})});put(SW,11,22,'계',{b:1,f:'FFF2F2F2'});['W','X','Y'].forEach((c,i)=>put(SW,11,23+i,F(`SUM(${c}5:${c}10)`,i===1?0:sum(S.quota)),{b:1,f:'FFF2F2F2'}));
   sec(SW,13,'업무별 배정 확인',22);wide(SW,14,22,24,'업무',{h:1});put(SW,14,25,'배정 인원',{h:1});
@@ -347,8 +350,12 @@ function buildXlsx(inc){
 async function formXlsx(){
   const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('입력표');ws.addRow(XH);ws.addRow(['(예시)김하늘','초등','4학년','3학년','2학년','','','','창의인성','독서','','','','','○','정보과학교육부장','×','','','육아시간 사용 예정','7.00','1.00']);
   XH.forEach((h,i)=>{ws.getColumn(i+1).width=i===19?36:/업무|부장|교과|성명/.test(h)?16:11;const c=ws.getCell(1,i+1);c.fill=fill(NAVY);c.font={name:FN,size:10,bold:true,color:{argb:'FFFFFFFF'}};c.alignment={horizontal:'center',vertical:'middle'};ws.getCell(2,i+1).font={name:FN,size:10,italic:true,color:{argb:'FF808080'}}});ws.getRow(1).height=26;ws.views=[{state:'frozen',ySplit:1,xSplit:1}];
-  for(let r=3;r<63;r++){ws.getCell(r,2).dataValidation={type:'list',allowBlank:true,formulae:['"초등,유치원"']};[15,17].forEach(c=>ws.getCell(r,c).dataValidation={type:'list',allowBlank:true,formulae:['"○,×"']})}
-  const g=wb.addWorksheet('안내');['3행부터 한 줄에 한 명씩 적어 주세요. 2행 예시는 지우지 않아도 됩니다.','학년은 "4학년" 또는 4, 유치원은 "3세"처럼 적습니다.','부장이나 교과가 여러 개면 쉼표로 나눕니다.','인사 참고사항은 분류에만 쓰이고, 결과 엑셀에 원문은 들어가지 않습니다.'].forEach(t=>g.addRow([t]).font={name:FN,size:11});g.getColumn(1).width=80;
+  // 명단이 있으면 아직 희망서를 올리지 않은 사람을 미리 채움
+  S.roster.filter(r=>!people().some(p=>p.name===r.name)&&!/교장|원장|교감|원감|행정|실무|주무|조리|영양|전담사/.test(r.pos)).forEach((r,i)=>{ws.getCell(3+i,1).value=r.name;ws.getCell(3+i,2).value=/유치|세반|잎반/.test(r.pos)?'유치원':'초등'});
+  const wl=wb.addWorksheet('업무 목록'),dn=[...new Set(S.duties.map(d=>d.name).filter(Boolean))];wl.addRow(['업무명']);dn.forEach(n=>wl.addRow([n]));wl.getColumn(1).width=30;
+  const dv=(ref,f)=>ws.dataValidations.add(ref,{type:'list',allowBlank:true,showErrorMessage:false,formulae:[f]});
+  dv('B3:B62','"초등,유치원"');dv('C3:H62','"1학년,2학년,3학년,4학년,5학년,6학년,전담,특수학급,3세,4세,5세"');if(dn.length)dv('I3:N62',`'업무 목록'!$A$2:$A$${dn.length+1}`);dv('O3:O62','"○,×"');dv('Q3:Q62','"○,×"');
+  const g=wb.addWorksheet('안내');['3행부터 한 줄에 한 명씩 적어 주세요. 2행 예시는 지우지 않아도 됩니다.','학년과 업무는 칸을 눌러 목록에서 고르거나 직접 적습니다. 학년은 4처럼 숫자만 적어도 됩니다.','이름만 있고 희망이 빈 줄은 미제출로 봅니다. 지우지 않아도 됩니다.','부장이나 교과가 여러 개면 쉼표로 나눕니다.','인사 참고사항은 분류에만 쓰이고, 결과 엑셀에 원문은 들어가지 않습니다.'].forEach(t=>g.addRow([t]).font={name:FN,size:11});g.getColumn(1).width=80;
   await save(wb,'업무희망서 엑셀 입력표.xlsx');
 }
 
@@ -406,7 +413,7 @@ function setup(){
 const busy=async(b,f)=>{const t=b.textContent;b.disabled=true;b.textContent='처리 중…';try{await f();b.textContent='완료 ✓'}catch(e){console.error(e);b.textContent='실패: 다시 눌러 주세요'}b.disabled=false;setTimeout(()=>b.textContent=t,1800)};
 const drop=(box,inp,fn)=>{const d=$(box),f=$(inp);f.addEventListener('change',()=>{const a=[...f.files];f.value='';if(a.length)fn(a)});['dragover','dragenter'].forEach(e=>d.addEventListener(e,x=>{x.preventDefault();d.classList.add('on')}));['dragleave','drop'].forEach(e=>d.addEventListener(e,x=>{x.preventDefault();d.classList.remove('on')}));d.addEventListener('drop',e=>{const a=[...e.dataTransfer.files];if(a.length)fn(a)});d.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f.click()}})};
 ['dragover','drop'].forEach(e=>addEventListener(e,x=>x.preventDefault()));
-drop('#d1','#f1',async fs=>{try{if(/\.pdf$/i.test(fs[0].name)){$('#pdfh').open=true;throw Error('PDF는 읽을 수 없습니다. 아래 안내를 확인해 주세요')}if(/\.hwp$/i.test(fs[0].name))throw Error('구형 한글(.hwp)입니다. 한글에서 HWPX로 저장해 올려 주세요');const L=parseDuties((await sections(await fs[0].arrayBuffer())).docs);if(!L.length)throw Error('업무가 적힌 표의 제목 칸을 "업무명"으로 바꾼 뒤 다시 올려 주세요');S.duties=L;S.dutySrc=fs[0].name;$('#d1t').textContent=`업무 ${L.length}개를 읽었습니다. 아래에서 확인해 주세요.`;$('#dd').open=true;renderDuties();render()}catch(e){$('#d1t').textContent='읽지 못했습니다: '+(/zip|central/i.test(e.message)?'.hwpx 파일이 맞는지 확인해 주세요':e.message)}});
+drop('#d1','#f1',async fs=>{try{if(!/\.hwpx$/i.test(fs[0].name))throw Error('한글에서 HWPX로 저장해 올려 주세요');const L=parseDuties((await sections(await fs[0].arrayBuffer())).docs);if(!L.length)throw Error('업무가 적힌 표의 제목 칸을 "업무명"으로 바꾼 뒤 다시 올려 주세요');S.duties=L;S.dutySrc=fs[0].name;$('#d1t').textContent=`업무 ${L.length}개를 읽었습니다. 아래에서 확인해 주세요.`;$('#dd').open=true;renderDuties();render()}catch(e){$('#d1t').textContent='읽지 못했습니다: '+(/zip|central/i.test(e.message)?'.hwpx 파일이 맞는지 확인해 주세요':e.message)}});
 drop('#d2','#f2',addForms);
 $('#go').onclick=()=>$('#s1').scrollIntoView();$('#demo').onclick=e=>busy(e.target,demo);
 $('#school').oninput=e=>S.school=e.target.value.trim();$('#year').oninput=e=>S.year=+e.target.value||S.year;

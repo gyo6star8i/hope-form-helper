@@ -90,20 +90,22 @@ footer{text-align:center;color:var(--sub);font-size:13px;padding:30px 22px 60px;
 <div class="row" style="margin-bottom:16px"><label class="f" style="flex:2 1 200px">학교 이름<input id="school" placeholder="○○초등학교"></label><label class="f" style="flex:1 1 110px">학년도<input id="year" type="number"></label></div>
 <div class="q" id="quota"></div></div>
 <div class="card"><h3>업무 목록</h3><p>우리 학교 업무분장표(.hwpx)를 올리면 업무가 자동으로 입력됩니다. 올리지 않으면 기본 목록을 씁니다.</p>
-<div class="msg"><b>올리기 전에 확인하세요.</b> 업무가 적힌 표의 제목 칸을 <b>업무명</b>으로 바꾸고 저장해 주세요. 담당업무, 분장업무처럼 다른 이름이면 읽지 못합니다.</div>
+<div class="msg"><b>올리기 전에 확인하세요.</b> 업무가 적힌 표의 제목 칸을 <b>업무명</b>으로 바꾸고 <b>HWPX</b>로 저장해 올려 주세요. 담당업무, 분장업무처럼 다른 이름이면 읽지 못합니다.</div>
 <label class="drop s" id="d1" tabindex="0"><strong>업무분장표 올리기</strong><span id="d1t">끌어다 놓거나 눌러서 선택 (.hwpx)</span><input type="file" id="f1" accept=".hwpx,.pdf,.hwp" hidden></label>
-<details style="margin-top:14px" id="pdfh"><summary>분장표가 PDF라면</summary><div><ol class="steps">
-<li><b>한글 원본 받기.</b> 가장 정확합니다. 원본을 HWPX로 저장해 올려 주세요.</li>
-<li><b>원본이 없으면 한글에서 변환하기.</b> 한컴오피스 한글의 PDF 변환 기능으로 바꾼 뒤 HWPX로 저장합니다. 표가 흐트러지지 않았는지 확인해 주세요.</li>
-<li><b>변환이 안 되거나 스캔한 PDF라면 새 표 만들기.</b> 한글에서 표를 만들어 첫 줄에 <b>업무명</b>이라고 적고, 그 아래에 업무를 한 줄에 하나씩 적어 HWPX로 저장합니다. 한 칸짜리 표여도 됩니다.</li></ol>
-<p class="sm" style="margin:10px 0 0">분장표에는 교직원 이름이 있으니 인터넷 PDF 변환 사이트에는 올리지 않는 것이 안전합니다.</p></div></details>
-<details style="margin-top:6px" id="dd"><summary id="dsum"></summary><div><div id="duties"></div><button id="addD">업무 추가</button></div></details></div>
+<details style="margin-top:14px" id="dd"><summary id="dsum"></summary><div><div id="duties"></div><button id="addD">업무 추가</button></div></details></div>
 <div class="card"><h3>교직원 명단 <span class="sm">선택</span></h3><p>성명과 담당을 붙여 넣으면 미제출자를 찾아 줍니다. 한 줄에 한 명씩, 엑셀에서 복사해도 됩니다.</p><textarea id="roster" placeholder="김하늘, 1-1&#10;이바다, 교과전담"></textarea></div>
 </section>
 
 <section id="s2"><h2>2. 희망서 올리기</h2><p class="lead">받은 희망서를 한꺼번에 올려 주세요. 여러 번 나누어 올려도 됩니다.</p>
-<div class="card"><label class="drop" id="d2" tabindex="0"><strong>희망서를 여기에 놓으세요</strong><span>한글(.hwpx) 여러 개 또는 엑셀 입력표(.xlsx)</span><input type="file" id="f2" accept=".hwpx,.xlsx,.hwp" multiple hidden></label>
-<div id="fmsg" style="margin-top:14px" aria-live="polite"></div></div>
+<div class="card"><label class="drop" id="d2" tabindex="0"><strong>희망서를 여기에 놓으세요</strong><span>한글(.hwpx) 여러 개 또는 엑셀 입력표(.xlsx)</span><input type="file" id="f2" accept=".hwpx,.xlsx,.hwp,.pdf" multiple hidden></label>
+<div id="fmsg" style="margin-top:14px" aria-live="polite"></div>
+<details style="margin-top:6px" id="pdfh"><summary>희망서가 PDF라면</summary><div>
+<p style="margin:0 0 12px;font-size:15px">날인해서 스캔한 PDF는 그림이라 글자를 읽을 수 없습니다. 아래 서식에 옮겨 적어 올려 주세요. 한글로 낸 희망서와 함께 올려도 됩니다.</p>
+<ol class="steps">
+<li><b>엑셀 입력표에 적기 (추천).</b> 여러 명을 한 표에 적습니다. 학년과 업무는 목록에서 고를 수 있습니다. 위에서 교직원 명단을 넣었다면 아직 희망서를 올리지 않은 분의 이름이 미리 채워집니다.</li>
+<li><b>한글 서식에 적기.</b> 한 사람에 한 장씩 적어 저장합니다. 한두 명일 때나 선생님께 다시 받을 때 알맞습니다.</li></ol>
+<div class="row" style="margin-top:14px"><button class="p" data-form="x">엑셀 입력표 받기</button><button data-form="e">초등 한글 서식</button><button data-form="k">유치원 한글 서식</button></div>
+<p class="sm" style="margin:14px 0 0">날인한 원본은 그대로 보관하세요. 한글 파일이 남아 있는 선생님께는 스캔하기 전 파일을 받는 것이 가장 빠릅니다.</p></div></details></div>
 <div class="card"><h3>양식 내려받기</h3><p>아직 받기 전이라면 이 양식을 나누어 주세요. 위에 적은 학교 이름과 학년도가 들어갑니다. 이미 다른 양식으로 받았다면 엑셀 입력표에 옮겨 적으면 됩니다.</p><div class="row"><button data-form="e">초등 희망서 (.hwpx)</button><button data-form="k">유치원 희망서 (.hwpx)</button><button data-form="x">엑셀 입력표 (.xlsx)</button></div></div>
 </section>
 

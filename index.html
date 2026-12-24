@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rMfkFFWoB2W1/Zx+4bgHim0WC7vKRVrq6FTeZclH1Z4=' 'sha256-fknaaFiOJQ27i7oZDSyqirN4fMAoS9odiy+AXE33Qsk=' 'sha256-RrAduXi0cI98b8eMyoCio9+3sjKM/W/uaacYJ7/+Ezk='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rMfkFFWoB2W1/Zx+4bgHim0WC7vKRVrq6FTeZclH1Z4=' 'sha256-fknaaFiOJQ27i7oZDSyqirN4fMAoS9odiy+AXE33Qsk=' 'sha256-qWEFcmU3djsoAQFXPjw6RhArVfbB+yVdvK7iAM9Kb+Y='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>업무희망서 정리 도우미</title>
@@ -90,20 +90,22 @@ footer{text-align:center;color:var(--sub);font-size:13px;padding:30px 22px 60px;
 <div class="row" style="margin-bottom:16px"><label class="f" style="flex:2 1 200px">학교 이름<input id="school" placeholder="○○초등학교"></label><label class="f" style="flex:1 1 110px">학년도<input id="year" type="number"></label></div>
 <div class="q" id="quota"></div></div>
 <div class="card"><h3>업무 목록</h3><p>우리 학교 업무분장표(.hwpx)를 올리면 업무가 자동으로 입력됩니다. 올리지 않으면 기본 목록을 씁니다.</p>
-<div class="msg"><b>올리기 전에 확인하세요.</b> 업무가 적힌 표의 제목 칸을 <b>업무명</b>으로 바꾸고 저장해 주세요. 담당업무, 분장업무처럼 다른 이름이면 읽지 못합니다.</div>
+<div class="msg"><b>올리기 전에 확인하세요.</b> 업무가 적힌 표의 제목 칸을 <b>업무명</b>으로 바꾸고 <b>HWPX</b>로 저장해 올려 주세요. 담당업무, 분장업무처럼 다른 이름이면 읽지 못합니다.</div>
 <label class="drop s" id="d1" tabindex="0"><strong>업무분장표 올리기</strong><span id="d1t">끌어다 놓거나 눌러서 선택 (.hwpx)</span><input type="file" id="f1" accept=".hwpx,.pdf,.hwp" hidden></label>
-<details style="margin-top:14px" id="pdfh"><summary>분장표가 PDF라면</summary><div><ol class="steps">
-<li><b>한글 원본 받기.</b> 가장 정확합니다. 원본을 HWPX로 저장해 올려 주세요.</li>
-<li><b>원본이 없으면 한글에서 변환하기.</b> 한컴오피스 한글의 PDF 변환 기능으로 바꾼 뒤 HWPX로 저장합니다. 표가 흐트러지지 않았는지 확인해 주세요.</li>
-<li><b>변환이 안 되거나 스캔한 PDF라면 새 표 만들기.</b> 한글에서 표를 만들어 첫 줄에 <b>업무명</b>이라고 적고, 그 아래에 업무를 한 줄에 하나씩 적어 HWPX로 저장합니다. 한 칸짜리 표여도 됩니다.</li></ol>
-<p class="sm" style="margin:10px 0 0">분장표에는 교직원 이름이 있으니 인터넷 PDF 변환 사이트에는 올리지 않는 것이 안전합니다.</p></div></details>
-<details style="margin-top:6px" id="dd"><summary id="dsum"></summary><div><div id="duties"></div><button id="addD">업무 추가</button></div></details></div>
+<details style="margin-top:14px" id="dd"><summary id="dsum"></summary><div><div id="duties"></div><button id="addD">업무 추가</button></div></details></div>
 <div class="card"><h3>교직원 명단 <span class="sm">선택</span></h3><p>성명과 담당을 붙여 넣으면 미제출자를 찾아 줍니다. 한 줄에 한 명씩, 엑셀에서 복사해도 됩니다.</p><textarea id="roster" placeholder="김하늘, 1-1&#10;이바다, 교과전담"></textarea></div>
 </section>
 
 <section id="s2"><h2>2. 희망서 올리기</h2><p class="lead">받은 희망서를 한꺼번에 올려 주세요. 여러 번 나누어 올려도 됩니다.</p>
-<div class="card"><label class="drop" id="d2" tabindex="0"><strong>희망서를 여기에 놓으세요</strong><span>한글(.hwpx) 여러 개 또는 엑셀 입력표(.xlsx)</span><input type="file" id="f2" accept=".hwpx,.xlsx,.hwp" multiple hidden></label>
-<div id="fmsg" style="margin-top:14px" aria-live="polite"></div></div>
+<div class="card"><label class="drop" id="d2" tabindex="0"><strong>희망서를 여기에 놓으세요</strong><span>한글(.hwpx) 여러 개 또는 엑셀 입력표(.xlsx)</span><input type="file" id="f2" accept=".hwpx,.xlsx,.hwp,.pdf" multiple hidden></label>
+<div id="fmsg" style="margin-top:14px" aria-live="polite"></div>
+<details style="margin-top:6px" id="pdfh"><summary>희망서가 PDF라면</summary><div>
+<p style="margin:0 0 12px;font-size:15px">날인해서 스캔한 PDF는 그림이라 글자를 읽을 수 없습니다. 아래 서식에 옮겨 적어 올려 주세요. 한글로 낸 희망서와 함께 올려도 됩니다.</p>
+<ol class="steps">
+<li><b>엑셀 입력표에 적기 (추천).</b> 여러 명을 한 표에 적습니다. 학년과 업무는 목록에서 고를 수 있습니다. 위에서 교직원 명단을 넣었다면 아직 희망서를 올리지 않은 분의 이름이 미리 채워집니다.</li>
+<li><b>한글 서식에 적기.</b> 한 사람에 한 장씩 적어 저장합니다. 한두 명일 때나 선생님께 다시 받을 때 알맞습니다.</li></ol>
+<div class="row" style="margin-top:14px"><button class="p" data-form="x">엑셀 입력표 받기</button><button data-form="e">초등 한글 서식</button><button data-form="k">유치원 한글 서식</button></div>
+<p class="sm" style="margin:14px 0 0">날인한 원본은 그대로 보관하세요. 한글 파일이 남아 있는 선생님께는 스캔하기 전 파일을 받는 것이 가장 빠릅니다.</p></div></details></div>
 <div class="card"><h3>양식 내려받기</h3><p>아직 받기 전이라면 이 양식을 나누어 주세요. 위에 적은 학교 이름과 학년도가 들어갑니다. 이미 다른 양식으로 받았다면 엑셀 입력표에 옮겨 적으면 됩니다.</p><div class="row"><button data-form="e">초등 희망서 (.hwpx)</button><button data-form="k">유치원 희망서 (.hwpx)</button><button data-form="x">엑셀 입력표 (.xlsx)</button></div></div>
 </section>
 
@@ -355,6 +357,7 @@ async function addForms(files){
   S.fail=[];
   for(const f of files){
     try{
+      if(/\.pdf$/i.test(f.name)){$('#pdfh').open=true;throw Error('PDF는 읽을 수 없습니다. 아래 [희망서가 PDF라면]에서 서식을 받아 옮겨 적어 주세요')}
       if(/\.hwp$/i.test(f.name))throw Error('구형 한글(.hwp)입니다. 한글에서 다른 이름으로 저장 → HWPX로 바꾸어 올려 주세요');
       const buf=await f.arrayBuffer();let ps;
       if(/\.xlsx$/i.test(f.name))ps=await readXlsx(buf);
@@ -379,6 +382,7 @@ async function readXlsx(buf){
   if(!col['학년1희망']&&!col['업무1희망'])throw Error('희망 열을 찾지 못했습니다. 엑셀 입력표를 내려받아 써 주세요');
   const out=[];
   ws.eachRow((r,i)=>{if(i<=hr)return;const g=h=>col[nx(h)]?tx(r.getCell(col[nx(h)])).trim():'';const name=nx(g('성명'));if(!name||/^\(?예시/.test(name))return;
+    if(!XH.slice(2,20).some(h=>val(g(h))))return; // 이름만 있고 비어 있는 줄은 미제출
     const kind=/유치/.test(g('구분'))?K:E,y=s=>s?yn(s):'미기재';
     out.push(newPerson({name,kind,g:R6.map(k=>gradeOf(g(`학년 ${k+1}희망`),kind)),d:R6.map(k=>val(g(`업무 ${k+1}희망`))),boYn:y(g('보직 희망')),bo:splitBo(g('희망 부장')),jeYn:y(g('전담 희망')),je:g('희망 교과').split(',').map(x=>x.trim()).filter(Boolean),grad:val(g('대학원 재학')),note:val(g('인사 참고사항')),car:g('총교육경력'),cur:g('현임교경력')}))});
   if(!out.length)throw Error('입력된 사람이 없습니다');return out;
@@ -517,7 +521,8 @@ function buildXlsx(inc){
   head(SW,4,['순','성명','담당',...rk.map(x=>'학년\n'+x),'배정 학년','학년\n희망순위',...rk.map(x=>'업무\n'+x),'배정 업무','업무\n희망순위',inc?'참고':'비고']);
   W.forEach((w,i)=>{const r=5+i;put(SW,r,1,i+1);put(SW,r,2,w.name,{b:1});put(SW,r,3,w.pos);R6.forEach(k=>{put(SW,r,4+k,w.p?F(`'개인별 희망'!${CL(4+k)}${w.q}&""`,w.p.g[k]):k?'':'미제출',{col:w.p?0:'FFC00000'});put(SW,r,12+k,w.p?F(`'개인별 희망'!${CL(10+k)}${w.q}&""`,duty(w.p.d[k],E)):k?'':'미제출',{col:w.p?0:'FFC00000'})});
     put(SW,r,10,'',{f:'FFFFF2CC'});put(SW,r,18,'',{f:'FFFFF2CC'});[['J',`D${r}:I${r}`,11],['R',`L${r}:Q${r}`,19]].forEach(([a,b,c])=>put(SW,r,c,F(`IF(${a}${r}="","",IF(D${r}="미제출","미제출",IFERROR(MATCH(${a}${r},${b},0)&"희망","희망 외")))`,''),{b:1}));put(SW,r,20,inc&&w.p?w.p.tagText||[...w.p.tags].join(', '):'',{l:1});SW.getRow(r).height=inc&&w.p&&w.p.tagText.length>16?32:22;
-    SW.getCell(r,10).dataValidation={type:'list',allowBlank:true,showErrorMessage:false,formulae:['"1학년,2학년,3학년,4학년,5학년,6학년,전담,특수학급"']};SW.getCell(r,18).dataValidation={type:'list',allowBlank:true,showErrorMessage:false,formulae:[`$V$15:$V$${14+U.length}`]}});
+    });
+  SW.dataValidations.add(`J5:J${z}`,{type:'list',allowBlank:true,showErrorMessage:false,formulae:['"1학년,2학년,3학년,4학년,5학년,6학년,전담,특수학급"']});if(U.length)SW.dataValidations.add(`R5:R${z}`,{type:'list',allowBlank:true,showErrorMessage:false,formulae:[`$V$15:$V$${14+U.length}`]});
   SW.views=[{state:'frozen',xSplit:3,ySplit:4,showGridLines:false}];head(SW,4,['학년','학급 수','배정','남은 자리'],22);
   GR.forEach((g,i)=>{const r=5+i;put(SW,r,22,g,{b:1});put(SW,r,23,S.quota[i]);put(SW,r,24,F(`COUNTIF($J$5:$J$${z},V${r})`,0));put(SW,r,25,F(`W${r}-X${r}`,S.quota[i]),{b:1})});put(SW,11,22,'계',{b:1,f:'FFF2F2F2'});['W','X','Y'].forEach((c,i)=>put(SW,11,23+i,F(`SUM(${c}5:${c}10)`,i===1?0:sum(S.quota)),{b:1,f:'FFF2F2F2'}));
   sec(SW,13,'업무별 배정 확인',22);wide(SW,14,22,24,'업무',{h:1});put(SW,14,25,'배정 인원',{h:1});
@@ -537,8 +542,12 @@ function buildXlsx(inc){
 async function formXlsx(){
   const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('입력표');ws.addRow(XH);ws.addRow(['(예시)김하늘','초등','4학년','3학년','2학년','','','','창의인성','독서','','','','','○','정보과학교육부장','×','','','육아시간 사용 예정','7.00','1.00']);
   XH.forEach((h,i)=>{ws.getColumn(i+1).width=i===19?36:/업무|부장|교과|성명/.test(h)?16:11;const c=ws.getCell(1,i+1);c.fill=fill(NAVY);c.font={name:FN,size:10,bold:true,color:{argb:'FFFFFFFF'}};c.alignment={horizontal:'center',vertical:'middle'};ws.getCell(2,i+1).font={name:FN,size:10,italic:true,color:{argb:'FF808080'}}});ws.getRow(1).height=26;ws.views=[{state:'frozen',ySplit:1,xSplit:1}];
-  for(let r=3;r<63;r++){ws.getCell(r,2).dataValidation={type:'list',allowBlank:true,formulae:['"초등,유치원"']};[15,17].forEach(c=>ws.getCell(r,c).dataValidation={type:'list',allowBlank:true,formulae:['"○,×"']})}
-  const g=wb.addWorksheet('안내');['3행부터 한 줄에 한 명씩 적어 주세요. 2행 예시는 지우지 않아도 됩니다.','학년은 "4학년" 또는 4, 유치원은 "3세"처럼 적습니다.','부장이나 교과가 여러 개면 쉼표로 나눕니다.','인사 참고사항은 분류에만 쓰이고, 결과 엑셀에 원문은 들어가지 않습니다.'].forEach(t=>g.addRow([t]).font={name:FN,size:11});g.getColumn(1).width=80;
+  // 명단이 있으면 아직 희망서를 올리지 않은 사람을 미리 채움
+  S.roster.filter(r=>!people().some(p=>p.name===r.name)&&!/교장|원장|교감|원감|행정|실무|주무|조리|영양|전담사/.test(r.pos)).forEach((r,i)=>{ws.getCell(3+i,1).value=r.name;ws.getCell(3+i,2).value=/유치|세반|잎반/.test(r.pos)?'유치원':'초등'});
+  const wl=wb.addWorksheet('업무 목록'),dn=[...new Set(S.duties.map(d=>d.name).filter(Boolean))];wl.addRow(['업무명']);dn.forEach(n=>wl.addRow([n]));wl.getColumn(1).width=30;
+  const dv=(ref,f)=>ws.dataValidations.add(ref,{type:'list',allowBlank:true,showErrorMessage:false,formulae:[f]});
+  dv('B3:B62','"초등,유치원"');dv('C3:H62','"1학년,2학년,3학년,4학년,5학년,6학년,전담,특수학급,3세,4세,5세"');if(dn.length)dv('I3:N62',`'업무 목록'!$A$2:$A$${dn.length+1}`);dv('O3:O62','"○,×"');dv('Q3:Q62','"○,×"');
+  const g=wb.addWorksheet('안내');['3행부터 한 줄에 한 명씩 적어 주세요. 2행 예시는 지우지 않아도 됩니다.','학년과 업무는 칸을 눌러 목록에서 고르거나 직접 적습니다. 학년은 4처럼 숫자만 적어도 됩니다.','이름만 있고 희망이 빈 줄은 미제출로 봅니다. 지우지 않아도 됩니다.','부장이나 교과가 여러 개면 쉼표로 나눕니다.','인사 참고사항은 분류에만 쓰이고, 결과 엑셀에 원문은 들어가지 않습니다.'].forEach(t=>g.addRow([t]).font={name:FN,size:11});g.getColumn(1).width=80;
   await save(wb,'업무희망서 엑셀 입력표.xlsx');
 }
 
@@ -596,7 +605,7 @@ function setup(){
 const busy=async(b,f)=>{const t=b.textContent;b.disabled=true;b.textContent='처리 중…';try{await f();b.textContent='완료 ✓'}catch(e){console.error(e);b.textContent='실패: 다시 눌러 주세요'}b.disabled=false;setTimeout(()=>b.textContent=t,1800)};
 const drop=(box,inp,fn)=>{const d=$(box),f=$(inp);f.addEventListener('change',()=>{const a=[...f.files];f.value='';if(a.length)fn(a)});['dragover','dragenter'].forEach(e=>d.addEventListener(e,x=>{x.preventDefault();d.classList.add('on')}));['dragleave','drop'].forEach(e=>d.addEventListener(e,x=>{x.preventDefault();d.classList.remove('on')}));d.addEventListener('drop',e=>{const a=[...e.dataTransfer.files];if(a.length)fn(a)});d.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f.click()}})};
 ['dragover','drop'].forEach(e=>addEventListener(e,x=>x.preventDefault()));
-drop('#d1','#f1',async fs=>{try{if(/\.pdf$/i.test(fs[0].name)){$('#pdfh').open=true;throw Error('PDF는 읽을 수 없습니다. 아래 안내를 확인해 주세요')}if(/\.hwp$/i.test(fs[0].name))throw Error('구형 한글(.hwp)입니다. 한글에서 HWPX로 저장해 올려 주세요');const L=parseDuties((await sections(await fs[0].arrayBuffer())).docs);if(!L.length)throw Error('업무가 적힌 표의 제목 칸을 "업무명"으로 바꾼 뒤 다시 올려 주세요');S.duties=L;S.dutySrc=fs[0].name;$('#d1t').textContent=`업무 ${L.length}개를 읽었습니다. 아래에서 확인해 주세요.`;$('#dd').open=true;renderDuties();render()}catch(e){$('#d1t').textContent='읽지 못했습니다: '+(/zip|central/i.test(e.message)?'.hwpx 파일이 맞는지 확인해 주세요':e.message)}});
+drop('#d1','#f1',async fs=>{try{if(!/\.hwpx$/i.test(fs[0].name))throw Error('한글에서 HWPX로 저장해 올려 주세요');const L=parseDuties((await sections(await fs[0].arrayBuffer())).docs);if(!L.length)throw Error('업무가 적힌 표의 제목 칸을 "업무명"으로 바꾼 뒤 다시 올려 주세요');S.duties=L;S.dutySrc=fs[0].name;$('#d1t').textContent=`업무 ${L.length}개를 읽었습니다. 아래에서 확인해 주세요.`;$('#dd').open=true;renderDuties();render()}catch(e){$('#d1t').textContent='읽지 못했습니다: '+(/zip|central/i.test(e.message)?'.hwpx 파일이 맞는지 확인해 주세요':e.message)}});
 drop('#d2','#f2',addForms);
 $('#go').onclick=()=>$('#s1').scrollIntoView();$('#demo').onclick=e=>busy(e.target,demo);
 $('#school').oninput=e=>S.school=e.target.value.trim();$('#year').oninput=e=>S.year=+e.target.value||S.year;

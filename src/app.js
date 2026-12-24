@@ -106,7 +106,7 @@ function parseDuties(docs){
     for(let r=start;r<g.length;r++){
       const row=g[r]||[],n=row[map.b],no=map.no>=0?nx(row[map.no]?.t||''):'';if(!n||(map.no>=0&&!/^\d+$/.test(no)))continue;
       const dept=map.a!==map.b&&row[map.a]!==n?nx(row[map.a].t):'',full=n.ps.join('').replace(/\s+/g,''),pm=full.match(/\(([^)]*부장)\)/);
-      const name=full.replace(/\([^)]*\)/g,'').replace(/[,\s]+$/,''),area=nx(row[0]?.t||'');
+      const name=full.replace(/\([^)]*\)/g,'').replace(/[,\s]+$/,''),area=row[0]===n?'':nx(row[0]?.t||'');
       const kind=/유치원/.test(area+dept)?K:E;let type='일반';
       if(pm)type='부장';
       else if(/행정실|행\/?정|운영/.test(area)||/교?\(?원?\)?장$|교\(?원?\)?감|실무사|전담사|실장|행정|시설|영양사|조리|당직|청소|소장|돌봄/.test(name)||/교.*장$/.test(full))type='제외';
@@ -406,7 +406,7 @@ function setup(){
 const busy=async(b,f)=>{const t=b.textContent;b.disabled=true;b.textContent='처리 중…';try{await f();b.textContent='완료 ✓'}catch(e){console.error(e);b.textContent='실패: 다시 눌러 주세요'}b.disabled=false;setTimeout(()=>b.textContent=t,1800)};
 const drop=(box,inp,fn)=>{const d=$(box),f=$(inp);f.addEventListener('change',()=>{const a=[...f.files];f.value='';if(a.length)fn(a)});['dragover','dragenter'].forEach(e=>d.addEventListener(e,x=>{x.preventDefault();d.classList.add('on')}));['dragleave','drop'].forEach(e=>d.addEventListener(e,x=>{x.preventDefault();d.classList.remove('on')}));d.addEventListener('drop',e=>{const a=[...e.dataTransfer.files];if(a.length)fn(a)});d.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f.click()}})};
 ['dragover','drop'].forEach(e=>addEventListener(e,x=>x.preventDefault()));
-drop('#d1','#f1',async fs=>{try{const L=parseDuties((await sections(await fs[0].arrayBuffer())).docs);if(!L.length)throw Error('업무가 적힌 표의 제목 칸을 "업무명"으로 바꾼 뒤 다시 올려 주세요');S.duties=L;S.dutySrc=fs[0].name;$('#d1t').textContent=`업무 ${L.length}개를 읽었습니다. 아래에서 확인해 주세요.`;$('#dd').open=true;renderDuties();render()}catch(e){$('#d1t').textContent='읽지 못했습니다: '+(/zip|central/i.test(e.message)?'.hwpx 파일이 맞는지 확인해 주세요':e.message)}});
+drop('#d1','#f1',async fs=>{try{if(/\.pdf$/i.test(fs[0].name)){$('#pdfh').open=true;throw Error('PDF는 읽을 수 없습니다. 아래 안내를 확인해 주세요')}if(/\.hwp$/i.test(fs[0].name))throw Error('구형 한글(.hwp)입니다. 한글에서 HWPX로 저장해 올려 주세요');const L=parseDuties((await sections(await fs[0].arrayBuffer())).docs);if(!L.length)throw Error('업무가 적힌 표의 제목 칸을 "업무명"으로 바꾼 뒤 다시 올려 주세요');S.duties=L;S.dutySrc=fs[0].name;$('#d1t').textContent=`업무 ${L.length}개를 읽었습니다. 아래에서 확인해 주세요.`;$('#dd').open=true;renderDuties();render()}catch(e){$('#d1t').textContent='읽지 못했습니다: '+(/zip|central/i.test(e.message)?'.hwpx 파일이 맞는지 확인해 주세요':e.message)}});
 drop('#d2','#f2',addForms);
 $('#go').onclick=()=>$('#s1').scrollIntoView();$('#demo').onclick=e=>busy(e.target,demo);
 $('#school').oninput=e=>S.school=e.target.value.trim();$('#year').oninput=e=>S.year=+e.target.value||S.year;

@@ -61,6 +61,7 @@ td.h{font-variant-numeric:tabular-nums;font-size:15px}
 .ed input{width:74px;padding:6px;font-size:13px;text-align:center}.ed input.w{width:112px}
 .duty{display:grid;grid-template-columns:52px 1fr 1.2fr 1fr 104px 40px;gap:8px;margin-bottom:7px;align-items:center}
 .duty input,.duty select{padding:7px 9px;font-size:14px;width:100%}.duty button{padding:6px;background:none;color:var(--sub)}
+ol.steps{margin:0;padding-left:22px;font-size:15px}ol.steps li{margin-bottom:8px}
 details summary{cursor:pointer;color:var(--blue);font-size:15px;padding:4px 0;list-style:none}details summary::-webkit-details-marker{display:none}
 details summary:after{content:' ▾'}details[open] summary:after{content:' ▴'}details>div{margin-top:14px}
 .sw{display:flex;align-items:center;gap:12px;cursor:pointer;font-size:15px}
@@ -90,8 +91,13 @@ footer{text-align:center;color:var(--sub);font-size:13px;padding:30px 22px 60px;
 <div class="q" id="quota"></div></div>
 <div class="card"><h3>업무 목록</h3><p>우리 학교 업무분장표(.hwpx)를 올리면 업무가 자동으로 입력됩니다. 올리지 않으면 기본 목록을 씁니다.</p>
 <div class="msg"><b>올리기 전에 확인하세요.</b> 업무가 적힌 표의 제목 칸을 <b>업무명</b>으로 바꾸고 저장해 주세요. 담당업무, 분장업무처럼 다른 이름이면 읽지 못합니다.</div>
-<label class="drop s" id="d1" tabindex="0"><strong>업무분장표 올리기</strong><span id="d1t">끌어다 놓거나 눌러서 선택 (.hwpx)</span><input type="file" id="f1" accept=".hwpx" hidden></label>
-<details style="margin-top:14px" id="dd"><summary id="dsum"></summary><div><div id="duties"></div><button id="addD">업무 추가</button></div></details></div>
+<label class="drop s" id="d1" tabindex="0"><strong>업무분장표 올리기</strong><span id="d1t">끌어다 놓거나 눌러서 선택 (.hwpx)</span><input type="file" id="f1" accept=".hwpx,.pdf,.hwp" hidden></label>
+<details style="margin-top:14px" id="pdfh"><summary>분장표가 PDF라면</summary><div><ol class="steps">
+<li><b>한글 원본 받기.</b> 가장 정확합니다. 원본을 HWPX로 저장해 올려 주세요.</li>
+<li><b>원본이 없으면 한글에서 변환하기.</b> 한컴오피스 한글의 PDF 변환 기능으로 바꾼 뒤 HWPX로 저장합니다. 표가 흐트러지지 않았는지 확인해 주세요.</li>
+<li><b>변환이 안 되거나 스캔한 PDF라면 새 표 만들기.</b> 한글에서 표를 만들어 첫 줄에 <b>업무명</b>이라고 적고, 그 아래에 업무를 한 줄에 하나씩 적어 HWPX로 저장합니다. 한 칸짜리 표여도 됩니다.</li></ol>
+<p class="sm" style="margin:10px 0 0">분장표에는 교직원 이름이 있으니 인터넷 PDF 변환 사이트에는 올리지 않는 것이 안전합니다.</p></div></details>
+<details style="margin-top:6px" id="dd"><summary id="dsum"></summary><div><div id="duties"></div><button id="addD">업무 추가</button></div></details></div>
 <div class="card"><h3>교직원 명단 <span class="sm">선택</span></h3><p>성명과 담당을 붙여 넣으면 미제출자를 찾아 줍니다. 한 줄에 한 명씩, 엑셀에서 복사해도 됩니다.</p><textarea id="roster" placeholder="김하늘, 1-1&#10;이바다, 교과전담"></textarea></div>
 </section>
 

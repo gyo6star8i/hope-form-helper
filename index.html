@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rMfkFFWoB2W1/Zx+4bgHim0WC7vKRVrq6FTeZclH1Z4=' 'sha256-fknaaFiOJQ27i7oZDSyqirN4fMAoS9odiy+AXE33Qsk=' 'sha256-AzdRxDwC50iLjJ261ekuDFUQddmUaHs6f6aVC+A9gng='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rMfkFFWoB2W1/Zx+4bgHim0WC7vKRVrq6FTeZclH1Z4=' 'sha256-fknaaFiOJQ27i7oZDSyqirN4fMAoS9odiy+AXE33Qsk=' 'sha256-RrAduXi0cI98b8eMyoCio9+3sjKM/W/uaacYJ7/+Ezk='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>업무희망서 정리 도우미</title>
@@ -61,6 +61,7 @@ td.h{font-variant-numeric:tabular-nums;font-size:15px}
 .ed input{width:74px;padding:6px;font-size:13px;text-align:center}.ed input.w{width:112px}
 .duty{display:grid;grid-template-columns:52px 1fr 1.2fr 1fr 104px 40px;gap:8px;margin-bottom:7px;align-items:center}
 .duty input,.duty select{padding:7px 9px;font-size:14px;width:100%}.duty button{padding:6px;background:none;color:var(--sub)}
+ol.steps{margin:0;padding-left:22px;font-size:15px}ol.steps li{margin-bottom:8px}
 details summary{cursor:pointer;color:var(--blue);font-size:15px;padding:4px 0;list-style:none}details summary::-webkit-details-marker{display:none}
 details summary:after{content:' ▾'}details[open] summary:after{content:' ▴'}details>div{margin-top:14px}
 .sw{display:flex;align-items:center;gap:12px;cursor:pointer;font-size:15px}
@@ -90,8 +91,13 @@ footer{text-align:center;color:var(--sub);font-size:13px;padding:30px 22px 60px;
 <div class="q" id="quota"></div></div>
 <div class="card"><h3>업무 목록</h3><p>우리 학교 업무분장표(.hwpx)를 올리면 업무가 자동으로 입력됩니다. 올리지 않으면 기본 목록을 씁니다.</p>
 <div class="msg"><b>올리기 전에 확인하세요.</b> 업무가 적힌 표의 제목 칸을 <b>업무명</b>으로 바꾸고 저장해 주세요. 담당업무, 분장업무처럼 다른 이름이면 읽지 못합니다.</div>
-<label class="drop s" id="d1" tabindex="0"><strong>업무분장표 올리기</strong><span id="d1t">끌어다 놓거나 눌러서 선택 (.hwpx)</span><input type="file" id="f1" accept=".hwpx" hidden></label>
-<details style="margin-top:14px" id="dd"><summary id="dsum"></summary><div><div id="duties"></div><button id="addD">업무 추가</button></div></details></div>
+<label class="drop s" id="d1" tabindex="0"><strong>업무분장표 올리기</strong><span id="d1t">끌어다 놓거나 눌러서 선택 (.hwpx)</span><input type="file" id="f1" accept=".hwpx,.pdf,.hwp" hidden></label>
+<details style="margin-top:14px" id="pdfh"><summary>분장표가 PDF라면</summary><div><ol class="steps">
+<li><b>한글 원본 받기.</b> 가장 정확합니다. 원본을 HWPX로 저장해 올려 주세요.</li>
+<li><b>원본이 없으면 한글에서 변환하기.</b> 한컴오피스 한글의 PDF 변환 기능으로 바꾼 뒤 HWPX로 저장합니다. 표가 흐트러지지 않았는지 확인해 주세요.</li>
+<li><b>변환이 안 되거나 스캔한 PDF라면 새 표 만들기.</b> 한글에서 표를 만들어 첫 줄에 <b>업무명</b>이라고 적고, 그 아래에 업무를 한 줄에 하나씩 적어 HWPX로 저장합니다. 한 칸짜리 표여도 됩니다.</li></ol>
+<p class="sm" style="margin:10px 0 0">분장표에는 교직원 이름이 있으니 인터넷 PDF 변환 사이트에는 올리지 않는 것이 안전합니다.</p></div></details>
+<details style="margin-top:6px" id="dd"><summary id="dsum"></summary><div><div id="duties"></div><button id="addD">업무 추가</button></div></details></div>
 <div class="card"><h3>교직원 명단 <span class="sm">선택</span></h3><p>성명과 담당을 붙여 넣으면 미제출자를 찾아 줍니다. 한 줄에 한 명씩, 엑셀에서 복사해도 됩니다.</p><textarea id="roster" placeholder="김하늘, 1-1&#10;이바다, 교과전담"></textarea></div>
 </section>
 
@@ -290,7 +296,7 @@ function parseDuties(docs){
     for(let r=start;r<g.length;r++){
       const row=g[r]||[],n=row[map.b],no=map.no>=0?nx(row[map.no]?.t||''):'';if(!n||(map.no>=0&&!/^\d+$/.test(no)))continue;
       const dept=map.a!==map.b&&row[map.a]!==n?nx(row[map.a].t):'',full=n.ps.join('').replace(/\s+/g,''),pm=full.match(/\(([^)]*부장)\)/);
-      const name=full.replace(/\([^)]*\)/g,'').replace(/[,\s]+$/,''),area=nx(row[0]?.t||'');
+      const name=full.replace(/\([^)]*\)/g,'').replace(/[,\s]+$/,''),area=row[0]===n?'':nx(row[0]?.t||'');
       const kind=/유치원/.test(area+dept)?K:E;let type='일반';
       if(pm)type='부장';
       else if(/행정실|행\/?정|운영/.test(area)||/교?\(?원?\)?장$|교\(?원?\)?감|실무사|전담사|실장|행정|시설|영양사|조리|당직|청소|소장|돌봄/.test(name)||/교.*장$/.test(full))type='제외';
@@ -590,7 +596,7 @@ function setup(){
 const busy=async(b,f)=>{const t=b.textContent;b.disabled=true;b.textContent='처리 중…';try{await f();b.textContent='완료 ✓'}catch(e){console.error(e);b.textContent='실패: 다시 눌러 주세요'}b.disabled=false;setTimeout(()=>b.textContent=t,1800)};
 const drop=(box,inp,fn)=>{const d=$(box),f=$(inp);f.addEventListener('change',()=>{const a=[...f.files];f.value='';if(a.length)fn(a)});['dragover','dragenter'].forEach(e=>d.addEventListener(e,x=>{x.preventDefault();d.classList.add('on')}));['dragleave','drop'].forEach(e=>d.addEventListener(e,x=>{x.preventDefault();d.classList.remove('on')}));d.addEventListener('drop',e=>{const a=[...e.dataTransfer.files];if(a.length)fn(a)});d.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f.click()}})};
 ['dragover','drop'].forEach(e=>addEventListener(e,x=>x.preventDefault()));
-drop('#d1','#f1',async fs=>{try{const L=parseDuties((await sections(await fs[0].arrayBuffer())).docs);if(!L.length)throw Error('업무가 적힌 표의 제목 칸을 "업무명"으로 바꾼 뒤 다시 올려 주세요');S.duties=L;S.dutySrc=fs[0].name;$('#d1t').textContent=`업무 ${L.length}개를 읽었습니다. 아래에서 확인해 주세요.`;$('#dd').open=true;renderDuties();render()}catch(e){$('#d1t').textContent='읽지 못했습니다: '+(/zip|central/i.test(e.message)?'.hwpx 파일이 맞는지 확인해 주세요':e.message)}});
+drop('#d1','#f1',async fs=>{try{if(/\.pdf$/i.test(fs[0].name)){$('#pdfh').open=true;throw Error('PDF는 읽을 수 없습니다. 아래 안내를 확인해 주세요')}if(/\.hwp$/i.test(fs[0].name))throw Error('구형 한글(.hwp)입니다. 한글에서 HWPX로 저장해 올려 주세요');const L=parseDuties((await sections(await fs[0].arrayBuffer())).docs);if(!L.length)throw Error('업무가 적힌 표의 제목 칸을 "업무명"으로 바꾼 뒤 다시 올려 주세요');S.duties=L;S.dutySrc=fs[0].name;$('#d1t').textContent=`업무 ${L.length}개를 읽었습니다. 아래에서 확인해 주세요.`;$('#dd').open=true;renderDuties();render()}catch(e){$('#d1t').textContent='읽지 못했습니다: '+(/zip|central/i.test(e.message)?'.hwpx 파일이 맞는지 확인해 주세요':e.message)}});
 drop('#d2','#f2',addForms);
 $('#go').onclick=()=>$('#s1').scrollIntoView();$('#demo').onclick=e=>busy(e.target,demo);
 $('#school').oninput=e=>S.school=e.target.value.trim();$('#year').oninput=e=>S.year=+e.target.value||S.year;
